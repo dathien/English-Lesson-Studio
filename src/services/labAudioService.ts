@@ -348,7 +348,7 @@ export async function startLocalMicRecording(
   onError?: (message: string) => void
 ): Promise<MicRecordingSession | LocalRecorderController | null> {
   if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-    const msg = 'Trình duyệt hiện tại không hỗ trợ ghi âm micro cục bộ.';
+    const msg = 'Trình duyệt hiện tại không hỗ trợ ghi âm micro.';
     if (onError) {
       onError(msg);
       return null;
@@ -356,7 +356,7 @@ export async function startLocalMicRecording(
     throw new Error(msg);
   }
   if (typeof MediaRecorder === 'undefined') {
-    const msg = 'Thiết bị này không hỗ trợ MediaRecorder.';
+    const msg = 'Thiết bị này chưa hỗ trợ ghi âm trực tiếp.';
     if (onError) {
       onError(msg);
       return null;

@@ -279,8 +279,8 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
                 <h2 className="text-lg font-bold text-[#0F172A]">
                   Tải tài liệu &amp; Tạo bài trình chiếu
                 </h2>
-                <p className="text-xs sm:text-sm text-[#475569] mt-0.5">
-                  Hỗ trợ Tiếng Anh Lớp 1–12 (Tiểu học · THCS · THPT) — ưu tiên THPT
+                <p className="text-[15px] text-[#475569] mt-0.5">
+                  Hỗ trợ Tiếng Anh lớp 1–12 (Tiểu học · THCS · THPT)
                 </p>
               </div>
               <span className="text-xs font-semibold text-[#2563EB] shrink-0">
@@ -434,7 +434,7 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
                       }`}
                     >
                       <span>{tab.label}</span>
-                      <span className="hidden sm:inline text-[11px] font-normal opacity-75 ml-1">
+                      <span className="hidden sm:inline text-[15px] font-normal opacity-80 ml-1">
                         ({tab.range.replace('Lớp ', '')})
                       </span>
                     </button>
@@ -516,8 +516,8 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
                 className="mt-0.5 accent-[#2563EB]"
               />
               <span>
-                <strong className="font-semibold text-[#0F172A]">Tăng cường phân tích cấu trúc AI</strong>{' '}
-                ({aiAvailable ? 'khả dụng trực tuyến' : 'đang ngoại tuyến — dùng bộ phân tích cục bộ'})
+                <strong className="font-semibold text-[#0F172A]">Hỗ trợ nhận diện cấu trúc nâng cao</strong>{' '}
+                ({aiAvailable ? 'đang sẵn sàng' : 'tự động nhận diện trên thiết bị'})
               </span>
             </label>
           </div>
@@ -551,7 +551,7 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
               <Loader2 className="w-6 h-6 animate-spin" />
             </div>
             <h3 className="text-lg font-bold text-[#0F172A]">
-              Đang xử lý tài liệu thực tế...
+              Đang phân tích tài liệu...
             </h3>
             <p className="text-sm text-[#475569] max-w-md mx-auto">
               {processingStage || 'Hệ thống đang phân tích cấp học, khối lớp, bài đọc, hình ảnh và danh sách câu hỏi.'}
@@ -722,7 +722,7 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3.5 space-y-1.5 text-sm text-amber-950">
               <div className="flex items-center gap-2 font-semibold">
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                Lưu ý kiểm tra từ bộ phân tích
+                Lưu ý kiểm tra nội dung
               </div>
               <ul className="list-disc pl-6 space-y-1 text-xs">
                 {draft.warnings.map((w, idx) => (
@@ -770,7 +770,7 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
                 rows={3}
                 value={draft.transcript}
                 onChange={(e) => setDraft({...draft, transcript: e.target.value})}
-                placeholder="Transcript trích xuất từ tài liệu (nếu có). Hệ thống không tự tạo transcript — giáo viên có thể dán transcript tại đây để phát giọng đọc hoặc bỏ trống."
+                placeholder="Nhập hoặc dán nội dung bài nghe (transcript) nếu có để tạo giọng đọc..."
                 className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs leading-relaxed outline-none focus:border-[#2563EB]"
               />
             </div>

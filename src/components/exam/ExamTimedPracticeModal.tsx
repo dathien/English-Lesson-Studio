@@ -178,8 +178,8 @@ export const ExamTimedPracticeModal: React.FC<ExamTimedPracticeModalProps> = ({
               </div>
             </div>
             {results.manualReviewCount > 0 && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 max-w-md">
-                <strong>Lưu ý chấm tự luận/Nói ({results.manualReviewMax} điểm):</strong> Phần viết bài/trình bày nói không chấm điểm tự động giả lập. Giáo viên chấm trực tiếp theo Rubric và bài mẫu bên dưới.
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-[15px] text-amber-900 max-w-md">
+                <strong>Lưu ý chấm tự luận/Nói ({results.manualReviewMax} điểm):</strong> Giáo viên chấm trực tiếp theo Rubric và bài mẫu bên dưới.
               </div>
             )}
           </div>

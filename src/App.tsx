@@ -398,7 +398,7 @@ export default function App() {
                 <div className="font-display text-[20px] sm:text-[22px] lg:text-[24px] font-bold tracking-tight leading-[1.2] text-white">
                   English Lesson Studio
                 </div>
-                <p className="text-[13px] sm:text-[15px] font-normal text-blue-100/95 leading-snug mt-0.5">
+                <p className="text-[15px] font-normal text-blue-100/95 leading-snug mt-0.5">
                   Hệ thống soạn bài &amp; trình chiếu Tiếng Anh THPT · Lớp 10 – 11 – 12
                 </p>
               </div>
@@ -664,7 +664,7 @@ export default function App() {
                     Kho bài mẫu Tiếng Anh THPT ({ALL_SAMPLE_LESSONS.length} bài)
                   </h2>
                   <p className="text-[15px] text-[#475569]">
-                    Tự biên soạn bám sát Chương trình GDPT 2018 — gồm 9 bài Listening nghe ngay cùng Speaking, Reading, Writing, Vocabulary, Grammar và Pronunciation.
+                    Bám sát Chương trình GDPT 2018 — đầy đủ Listening nghe trực tiếp, Speaking, Reading, Writing, Vocabulary, Grammar và Pronunciation.
                   </p>
                 </div>
                 <button
@@ -835,8 +835,8 @@ export default function App() {
                   <h2 className="font-display text-2xl font-extrabold text-[#0F172A]">
                     Bài giảng của tôi ({savedLessons.length})
                   </h2>
-                  <p className="text-sm text-[#475569] mt-0.5">
-                    Lưu tự động trong trình duyệt (IndexedDB) — mở lại và trình chiếu ngay cả khi ngoại tuyến.
+                  <p className="text-[15px] text-[#475569] mt-0.5">
+                    Tự động lưu trên thiết bị — mở lại và trình chiếu thuận tiện ngay cả khi không có mạng.
                   </p>
                 </div>
                 {savedLessons.length > 0 && (

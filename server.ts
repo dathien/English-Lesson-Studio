@@ -33,18 +33,18 @@ function classifyGeminiError(err: unknown): {status: number; message: string} {
   if (raw.includes('PERMISSION_DENIED') || raw.includes('API_KEY_INVALID') || raw.includes('403')) {
     return {
       status: 403,
-      message: 'Dịch vụ AI chưa được cấp quyền hoặc khóa API chưa hợp lệ. Vui lòng kiểm tra trong Settings > Secrets hoặc tiếp tục sử dụng chế độ ngoại tuyến.',
+      message: 'Tính năng hỗ trợ trực tuyến hiện chưa sẵn sàng. Bạn vẫn có thể soạn bài và trình chiếu bình thường.',
     };
   }
   if (raw.includes('RESOURCE_EXHAUSTED') || raw.includes('429')) {
     return {
       status: 429,
-      message: 'Dịch vụ AI tạm thời vượt giới hạn yêu cầu. Vui lòng thử lại sau ít phút hoặc tiếp tục chỉnh sửa thủ công.',
+      message: 'Hệ thống hỗ trợ trực tuyến đang bận. Vui lòng thử lại sau ít phút hoặc tiếp tục chỉnh sửa thủ công.',
     };
   }
   return {
     status: 502,
-    message: `Không thể kết nối dịch vụ AI: ${raw.slice(0, 180)}`,
+    message: 'Hiện chưa thể kết nối tính năng hỗ trợ trực tuyến. Vui lòng thử lại sau.',
   };
 }
 
@@ -68,7 +68,7 @@ async function createServer() {
       res.status(503).json({
         ok: false,
         unavailable: true,
-        error: 'Dịch vụ AI thị giác hiện chưa được kích hoạt trên máy chủ. Không thể OCR tự động từ ảnh hoặc PDF scan. Bạn vẫn có thể nhập hoặc dán nội dung trực tiếp.',
+        error: 'Chức năng nhận diện chữ tự động từ ảnh hiện chưa khả dụng. Bạn vẫn có thể chèn ảnh gốc vào slide hoặc nhập nội dung trực tiếp.',
       });
       return;
     }
@@ -190,7 +190,7 @@ QUY TẮC BẮT BUỘC:
       res.status(503).json({
         ok: false,
         unavailable: true,
-        error: 'Dịch vụ AI chưa khả dụng. Hệ thống đã sử dụng bộ phân tích cấu trúc cục bộ.',
+        error: 'Tính năng phân tích nâng cao hiện chưa khả dụng. Hệ thống đã tự động phân tích cấu trúc tài liệu trên thiết bị.',
       });
       return;
     }
@@ -449,7 +449,7 @@ NGUYÊN TẮC BẮT BUỘC:
       res.status(503).json({
         ok: false,
         unavailable: true,
-        error: 'Dịch vụ tạo tệp giọng đọc AI hiện không khả dụng. Hệ thống sẽ sử dụng giọng đọc tổng hợp sẵn có của trình duyệt (Web Speech API).',
+        error: 'Hiện chưa thể tạo tệp giọng đọc WAV trực tuyến. Bạn có thể nghe trực tiếp bằng giọng đọc sẵn có trên thiết bị.',
       });
       return;
     }
@@ -523,7 +523,7 @@ NGUYÊN TẮC BẮT BUỘC:
       res.status(503).json({
         ok: false,
         unavailable: true,
-        error: 'Dịch vụ AI chưa được kích hoạt. Giáo viên vẫn có thể lấy câu hỏi từ Ngân hàng câu hỏi hoặc soạn thủ công hoàn toàn ngoại tuyến.',
+        error: 'Tính năng gợi ý câu hỏi tự động hiện chưa khả dụng. Giáo viên vẫn có thể lấy câu hỏi từ Ngân hàng câu hỏi hoặc soạn thủ công.',
       });
       return;
     }
@@ -624,7 +624,7 @@ QUY TẮC BẮT BUỘC:
   }
 
   httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`English Slide Studio server running on http://0.0.0.0:${PORT}`);
+    console.log(`English Lesson Studio server running on http://0.0.0.0:${PORT}`);
   });
 }
 

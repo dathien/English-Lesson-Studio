@@ -11,7 +11,7 @@ import {
 } from '../services/sentenceTransformationEngine';
 
 export const TRANSFORMATION_BANK_ATTRIBUTION =
-  'Tự biên soạn bám sát chủ điểm ngữ pháp bộ sách Tiếng Anh Global Success (GDPT 2018) — giáo viên đối chiếu SGK khi sử dụng.';
+  'Bám sát chủ điểm ngữ pháp Tiếng Anh Global Success (Chương trình GDPT 2018).';
 
 interface CuratedTransformSeed {
   id: string;

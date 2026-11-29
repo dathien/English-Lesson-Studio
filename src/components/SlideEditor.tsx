@@ -366,7 +366,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
     setSaving(true);
     try {
       await onSave(draft);
-      setStatusMessage('Đã lưu bài giảng vào IndexedDB thành công.');
+      setStatusMessage('Đã lưu bài giảng thành công.');
       setTimeout(() => setStatusMessage(null), 3000);
     } finally {
       setSaving(false);
@@ -617,7 +617,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                 ? 'border-[#2563EB] bg-blue-50 text-[#1E40AF]'
                 : 'border-slate-300 bg-white text-[#0F172A] hover:bg-slate-50'
             }`}
-            title="Chuyển chế độ Xem trước trực tiếp trên canvas"
+            title="Xem trước bài trình chiếu"
           >
             {previewMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4 text-[#2563EB]" />}
             Xem trước
@@ -676,7 +676,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                   className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-left hover:bg-slate-50 font-medium"
                 >
                   <Download className="w-4 h-4 text-[#10B981]" />
-                  Xuất JSON dự án (.ess.json)
+                  Sao lưu dự án (.ess.json)
                 </button>
               </div>
             )}
@@ -780,7 +780,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                     <div className="text-xs font-semibold text-slate-900 truncate">
                       {idx + 1}. {s.title}
                     </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
+                    <div className="text-[15px] text-slate-500 mt-0.5">
                       {SKILL_SHORT_LABELS[s.skill]}
                       {s.questions?.length ? ` · ${s.questions.length} câu` : ''}
                     </div>
@@ -1386,7 +1386,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                                           : `q-${q.id}-opt-${opt.id}`,
                                       )
                                     }
-                                    className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-[#2563EB] hover:bg-blue-50"
+                                    className="rounded border border-slate-200 bg-white px-2 py-1 text-[15px] font-bold text-[#2563EB] hover:bg-blue-50"
                                   >
                                     IPA
                                   </button>
@@ -1867,7 +1867,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                 </div>
 
                 <div className="space-y-2 pt-3 border-t border-slate-200">
-                  <span className="font-semibold text-slate-900 block">Video cục bộ (MP4 / WebM)</span>
+                  <span className="font-semibold text-slate-900 block">Video từ máy tính (MP4 / WebM)</span>
                   <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 p-4 text-xs font-medium text-slate-700 hover:border-[#0284C7] cursor-pointer">
                     <Video className="w-4 h-4 text-[#0284C7]" />
                     Chèn tệp video từ máy tính

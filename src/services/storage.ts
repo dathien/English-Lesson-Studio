@@ -208,7 +208,7 @@ export async function importLessonFromJsonFile(file: File): Promise<LessonProjec
   const parsed = JSON.parse(text);
   const raw: LessonProject = parsed?.lesson ?? parsed;
   if (!raw || typeof raw.title !== 'string' || !Array.isArray(raw.slides)) {
-    throw new Error('Tệp JSON không đúng định dạng dự án English Slide Studio.');
+    throw new Error('Tệp không đúng định dạng dự án của English Lesson Studio.');
   }
   const imported: LessonProject = {
     ...raw,
@@ -270,7 +270,7 @@ export async function importExamDossierFromJsonFile(file: File): Promise<ExamDos
   const parsed = JSON.parse(text);
   const raw: ExamDossier = parsed?.dossier ?? parsed;
   if (!raw || !raw.blueprint || !raw.exam || !Array.isArray(raw.exam.questions)) {
-    throw new Error('Tệp JSON không đúng định dạng Hồ sơ đề kiểm tra của English Lesson Studio.');
+    throw new Error('Tệp không đúng định dạng Hồ sơ đề kiểm tra của English Lesson Studio.');
   }
   const imported: ExamDossier = {
     ...raw,

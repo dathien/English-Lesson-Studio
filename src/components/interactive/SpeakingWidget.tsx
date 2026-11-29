@@ -84,7 +84,7 @@ export const SpeakingWidget: React.FC<SpeakingWidgetProps> = ({
   const startRecording = async () => {
     setMicError(null);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setMicError('Trình duyệt hiện tại không hỗ trợ MediaRecorder API để ghi âm.');
+      setMicError('Trình duyệt hiện tại chưa hỗ trợ ghi âm. Vui lòng sử dụng Chrome hoặc Edge phiên bản mới nhất.');
       return;
     }
 
@@ -181,7 +181,7 @@ export const SpeakingWidget: React.FC<SpeakingWidgetProps> = ({
     await saveSubmissionToDB(record);
     const updated = await getSubmissionsByLesson(lessonId);
     setSavedRecordings(updated.filter((s) => s.type === 'speaking' && s.slideId === slideId));
-    setSaveMessage('Đã lưu bản ghi âm và nhận xét đánh giá vào IndexedDB.');
+    setSaveMessage('Đã lưu bản ghi âm và nhận xét đánh giá.');
     setTimeout(() => setSaveMessage(null), 3000);
   };
 
@@ -299,7 +299,7 @@ export const SpeakingWidget: React.FC<SpeakingWidgetProps> = ({
       <div className="lg:col-span-5 space-y-4">
         <div className={`rounded-xl border p-4 space-y-3 ${cardClass}`}>
           <div className="flex items-center justify-between gap-2">
-            <h4 className="font-semibold text-[#0F4C81]">Ghi âm bài nói (MediaRecorder)</h4>
+            <h4 className="font-semibold text-[#0F4C81]">Ghi âm bài nói</h4>
             <span className="font-mono-tabular text-xs text-slate-500">
               {Math.floor(recordSec / 60)}:{String(recordSec % 60).padStart(2, '0')}
             </span>
@@ -364,7 +364,7 @@ export const SpeakingWidget: React.FC<SpeakingWidgetProps> = ({
           )}
 
           <p className="text-xs text-slate-500">
-            Lưu ý: Hệ thống không chấm điểm phát âm ngẫu nhiên theo thời lượng. Giáo viên nghe bản ghi và đánh giá chính xác theo bảng tiêu chí bên dưới.
+            Giáo viên nghe lại bản ghi âm và đánh giá trực tiếp theo bảng tiêu chí bên dưới.
           </p>
         </div>
 
@@ -408,7 +408,7 @@ export const SpeakingWidget: React.FC<SpeakingWidgetProps> = ({
                   aria-label={c.name}
                   className="w-full accent-[#0284C7]"
                 />
-                <p className="text-[11px] text-slate-500">{c.description}</p>
+                <p className="text-[15px] text-slate-500">{c.description}</p>
               </div>
             ))}
           </div>

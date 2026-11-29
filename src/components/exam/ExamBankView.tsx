@@ -152,7 +152,7 @@ export const ExamBankView: React.FC<ExamBankViewProps> = ({
     await onSaveQuestion(cleaned);
     setEditingItem(null);
     setModalOptionsEdited(false);
-    showNotice('Đã lưu câu hỏi vào Ngân hàng câu hỏi cục bộ (IndexedDB).');
+    showNotice('Đã lưu câu hỏi vào Ngân hàng câu hỏi.');
   };
 
   const handleDuplicate = async (item: BankQuestionRecord) => {
@@ -250,7 +250,7 @@ export const ExamBankView: React.FC<ExamBankViewProps> = ({
         const parsed = JSON.parse(text);
         const rawList = Array.isArray(parsed) ? parsed : parsed?.questions;
         if (!Array.isArray(rawList)) {
-          throw new Error('Tệp JSON không chứa mảng câu hỏi hợp lệ.');
+          throw new Error('Tệp sao lưu không chứa danh sách câu hỏi hợp lệ.');
         }
         for (let i = 0; i < rawList.length; i++) {
           const r = rawList[i];
@@ -341,7 +341,7 @@ export const ExamBankView: React.FC<ExamBankViewProps> = ({
             Ngân hàng câu hỏi Tiếng Anh THPT ({bankQuestions.length} câu)
           </h2>
           <p className="text-[15px] text-[#475569] mt-0.5">
-            Quản lý tập trung theo lớp 10–11–12, kỹ năng, mức độ nhận thức và trạng thái kiểm duyệt. Lưu ngoại tuyến trên máy (IndexedDB).
+            Quản lý tập trung theo lớp 10–11–12, kỹ năng, mức độ nhận thức và trạng thái kiểm duyệt. Lưu trực tiếp trên thiết bị.
           </p>
         </div>
 
@@ -363,7 +363,7 @@ export const ExamBankView: React.FC<ExamBankViewProps> = ({
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] hover:bg-slate-50 whitespace-nowrap"
           >
             <Upload className="w-4 h-4 text-[#2563EB]" />
-            Nhập JSON / Excel
+            Nhập tệp / Excel
           </button>
           <button
             type="button"
@@ -379,7 +379,7 @@ export const ExamBankView: React.FC<ExamBankViewProps> = ({
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] hover:bg-slate-50 whitespace-nowrap"
           >
             <Download className="w-4 h-4 text-slate-600" />
-            Xuất JSON
+            Sao lưu dữ liệu
           </button>
           <input
             ref={importInputRef}

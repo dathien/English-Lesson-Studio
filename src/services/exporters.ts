@@ -472,7 +472,7 @@ async function resolveImageToBase64(url: string): Promise<string | null> {
 export async function exportLessonToPowerPoint(lesson: LessonProject): Promise<void> {
   const pptx = new PptxGenJS();
   pptx.layout = 'LAYOUT_WIDE';
-  pptx.author = 'English Slide Studio – Thầy Hồ Nguyễn Đa Thiện';
+  pptx.author = 'English Lesson Studio – Thầy Hồ Nguyễn Đa Thiện';
   pptx.title = lesson.title;
   pptx.subject = `Tiếng Anh THPT Lớp ${lesson.grade}`;
 
@@ -736,7 +736,7 @@ export async function exportLessonToPowerPoint(lesson: LessonProject): Promise<v
       );
     }
     notesParts.push(
-      'Lưu ý: Các hoạt động tương tác trực tiếp (kéo thả, ghi âm, chấm tự động) hoạt động đầy đủ khi trình chiếu trên English Slide Studio web.',
+      'Lưu ý: Các hoạt động tương tác trực tiếp (kéo thả, ghi âm, chấm tự động) hoạt động đầy đủ khi trình chiếu trên English Lesson Studio.',
     );
     pptSlide.addNotes(notesParts.join('\n\n'));
 

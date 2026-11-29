@@ -64,7 +64,7 @@ export const ExamHistoryView: React.FC<ExamHistoryViewProps> = ({
       onImportDossier(imported);
       setImportMsg(`Đã nhập thành công hồ sơ "${imported.title}".`);
     } catch (err) {
-      setImportMsg(err instanceof Error ? err.message : 'Không thể đọc tệp .exam.json.');
+      setImportMsg(err instanceof Error ? err.message : 'Không thể đọc tệp hồ sơ đề đã chọn.');
     }
   };
 
@@ -91,7 +91,7 @@ export const ExamHistoryView: React.FC<ExamHistoryViewProps> = ({
             Lịch sử hồ sơ đề đã tạo ({dossiers.length})
           </h2>
           <p className="text-[15px] text-[#475569] mt-0.5">
-            Toàn bộ ma trận, bản đặc tả, đề, mã đề, đáp án và âm thanh đính kèm được lưu bền vững trên trình duyệt (IndexedDB) và sao lưu dưới dạng tệp .exam.json.
+            Toàn bộ ma trận, bản đặc tả, đề, mã đề, đáp án và âm thanh đính kèm được lưu trực tiếp trên thiết bị và hỗ trợ sao lưu, chia sẻ dễ dàng.
           </p>
         </div>
 
@@ -110,7 +110,7 @@ export const ExamHistoryView: React.FC<ExamHistoryViewProps> = ({
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] hover:bg-slate-50 whitespace-nowrap"
           >
             <Upload className="w-4 h-4 text-[#2563EB]" />
-            Mở tệp .exam.json
+            Mở tệp hồ sơ đề
           </button>
           <input
             ref={fileRef}
@@ -226,7 +226,7 @@ export const ExamHistoryView: React.FC<ExamHistoryViewProps> = ({
                     type="button"
                     onClick={() => exportExamDossierAsJson(d)}
                     className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                    title="Sao lưu .exam.json"
+                    title="Sao lưu hồ sơ đề"
                   >
                     <Download className="w-3.5 h-3.5" />
                   </button>

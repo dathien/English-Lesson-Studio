@@ -145,7 +145,7 @@ export const TeacherLabEditor: React.FC<TeacherLabEditorProps> = ({
       onSaved(rec);
       setStatusMessage(
         isDraft
-          ? 'Đã lưu bản nháp tùy chỉnh cục bộ trong trình duyệt.'
+          ? 'Đã lưu bản nháp tùy chỉnh trên thiết bị.'
           : 'Đã áp dụng phiên bản tùy chỉnh giáo viên (bản gốc mặc định vẫn được giữ nguyên).'
       );
     } finally {
@@ -158,7 +158,7 @@ export const TeacherLabEditor: React.FC<TeacherLabEditorProps> = ({
     try {
       const copy = buildRecord(true, `copy-${Date.now()}`);
       await saveLabCustomizationToDB(copy);
-      setStatusMessage('Đã nhân bản thành một bản sao nháp riêng trong IndexedDB.');
+      setStatusMessage('Đã nhân bản thành một bản sao nháp riêng.');
     } finally {
       setSaving(false);
     }
@@ -196,10 +196,10 @@ export const TeacherLabEditor: React.FC<TeacherLabEditorProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
         <div>
           <h3 className="text-base font-extrabold text-slate-900">
-            Chế độ Chỉnh sửa cho Giáo viên (Trình soạn thảo trực quan Tiptap)
+            Chế độ Chỉnh sửa cho Giáo viên
           </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Mọi thay đổi được lưu dưới dạng bản tùy chỉnh riêng trong máy — không bao giờ làm hỏng học liệu gốc.
+          <p className="text-[15px] text-slate-600 mt-0.5">
+            Mọi thay đổi được lưu thành bản tùy chỉnh riêng trên máy, không ảnh hưởng đến học liệu gốc.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -284,9 +284,8 @@ export const TeacherLabEditor: React.FC<TeacherLabEditorProps> = ({
             />
           </div>
 
-          {/* Instruction via Tiptap WYSIWYG */}
           <RichTextEditor
-            label="Hướng dẫn thực hành cho học sinh (Soạn thảo trực quan Tiptap — hỗ trợ gạch chân, IPA, tô màu)"
+            label="Hướng dẫn thực hành cho học sinh (hỗ trợ gạch chân, IPA, tô màu)"
             value={instructionHtml}
             onChange={setInstructionHtml}
             compactToolbar
@@ -374,7 +373,7 @@ export const TeacherLabEditor: React.FC<TeacherLabEditorProps> = ({
                   <div className="text-xs font-bold text-slate-800">
                     Đính kèm tệp âm thanh MP3/WAV riêng (tùy chọn)
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[15px] text-slate-500">
                     {audioFileName ? `Đang dùng: ${audioFileName}` : 'Nếu không tải tệp, hệ thống dùng giọng đọc tích hợp sẵn.'}
                   </div>
                 </div>

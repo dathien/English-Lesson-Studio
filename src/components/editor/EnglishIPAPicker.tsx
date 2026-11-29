@@ -173,7 +173,7 @@ export const EnglishIPAPicker: React.FC<EnglishIPAPickerProps> = ({
         <div className="space-y-3 max-h-[360px] overflow-y-auto studio-scroll pr-1">
           {/* Monophthongs */}
           <div className="space-y-1.5">
-            <div className="text-[11px] font-bold text-slate-500">Nguyên âm đơn (Anh-Anh)</div>
+            <div className="text-[15px] font-bold text-slate-500">Nguyên âm đơn (Anh-Anh)</div>
             <div className="grid grid-cols-6 gap-1.5">
               {MONOPHTHONGS.map((item) => (
                 <button
@@ -187,7 +187,7 @@ export const EnglishIPAPicker: React.FC<EnglishIPAPickerProps> = ({
                   <div className="font-ipa text-base font-bold text-[#0F172A] leading-tight">
                     {item.symbol}
                   </div>
-                  <div className="text-[10px] text-slate-500 leading-tight mt-0.5">
+                  <div className="text-[15px] text-slate-500 leading-tight mt-0.5">
                     {item.example}
                   </div>
                 </button>
@@ -197,7 +197,7 @@ export const EnglishIPAPicker: React.FC<EnglishIPAPickerProps> = ({
 
           {/* Diphthongs */}
           <div className="space-y-1.5">
-            <div className="text-[11px] font-bold text-slate-500">Nguyên âm đôi</div>
+            <div className="text-[15px] font-bold text-slate-500">Nguyên âm đôi</div>
             <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
               {DIPHTHONGS.map((item) => (
                 <button
@@ -211,7 +211,7 @@ export const EnglishIPAPicker: React.FC<EnglishIPAPickerProps> = ({
                   <div className="font-ipa text-base font-bold text-[#0F172A] leading-tight">
                     {item.symbol}
                   </div>
-                  <div className="text-[10px] text-slate-500 leading-tight mt-0.5">
+                  <div className="text-[15px] text-slate-500 leading-tight mt-0.5">
                     {item.example}
                   </div>
                 </button>
@@ -221,7 +221,7 @@ export const EnglishIPAPicker: React.FC<EnglishIPAPickerProps> = ({
 
           {/* Consonants */}
           <div className="space-y-1.5">
-            <div className="text-[11px] font-bold text-slate-500">Phụ âm</div>
+            <div className="text-[15px] font-bold text-slate-500">Phụ âm</div>
             <div className="grid grid-cols-6 sm:grid-cols-8 gap-1.5">
               {CONSONANTS.map((item) => (
                 <button
@@ -235,7 +235,7 @@ export const EnglishIPAPicker: React.FC<EnglishIPAPickerProps> = ({
                   <div className="font-ipa text-[15px] font-bold text-[#0F172A] leading-tight">
                     {item.symbol}
                   </div>
-                  <div className="text-[10px] text-slate-500 leading-tight">{item.example}</div>
+                  <div className="text-[15px] text-slate-500 leading-tight">{item.example}</div>
                 </button>
               ))}
             </div>
@@ -243,7 +243,7 @@ export const EnglishIPAPicker: React.FC<EnglishIPAPickerProps> = ({
 
           {/* Phonetic Marks */}
           <div className="space-y-1.5">
-            <div className="text-[11px] font-bold text-slate-500">Dấu ngữ âm &amp; Bao phiên âm</div>
+            <div className="text-[15px] font-bold text-slate-500">Dấu ngữ âm &amp; Bao phiên âm</div>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
               {PHONETIC_MARKS.map((item) => (
                 <button
@@ -257,7 +257,7 @@ export const EnglishIPAPicker: React.FC<EnglishIPAPickerProps> = ({
                   <div className="font-ipa text-base font-bold text-[#1E40AF] leading-tight">
                     {item.symbol}
                   </div>
-                  <div className="text-[10px] text-slate-600 leading-tight mt-0.5 truncate">
+                  <div className="text-[15px] text-slate-600 leading-tight mt-0.5 truncate">
                     {item.label}
                   </div>
                 </button>
@@ -287,7 +287,7 @@ export const EnglishIPAPicker: React.FC<EnglishIPAPickerProps> = ({
                     className="rounded-lg border border-cyan-200 bg-cyan-50/50 hover:bg-cyan-100 py-1.5 px-1 text-center"
                   >
                     <div className="font-ipa text-base font-bold text-cyan-950">{item.symbol}</div>
-                    <div className="text-[9px] text-slate-600 truncate">{item.example}</div>
+                    <div className="text-[15px] text-slate-600 truncate">{item.example}</div>
                   </button>
                 ))}
               </div>
@@ -306,7 +306,7 @@ export const EnglishIPAPicker: React.FC<EnglishIPAPickerProps> = ({
               className="rounded-lg border border-slate-200 bg-slate-50/70 hover:border-[#2563EB] hover:bg-blue-50 py-2 px-1.5 text-center transition-colors"
             >
               <div className="text-sm font-bold text-[#0F172A] truncate">{item.symbol}</div>
-              <div className="text-[10px] text-slate-500 truncate mt-0.5">{item.label}</div>
+              <div className="text-[15px] text-slate-500 truncate mt-0.5">{item.label}</div>
             </button>
           ))}
         </div>

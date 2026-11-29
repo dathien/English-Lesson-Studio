@@ -213,7 +213,7 @@ export const GrammarDynamicEngine: React.FC<GrammarDynamicEngineProps> = ({
               {/* Present marker */}
               <div className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center">
                 <div className="w-0.5 h-6 bg-slate-400" />
-                <span className="text-[10px] font-bold text-slate-500 mt-0.5">NOW</span>
+                <span className="text-[15px] font-bold text-slate-500 mt-0.5">NOW</span>
               </div>
               {/* Event dot */}
               {currentExample.timelinePos !== undefined && (
@@ -225,7 +225,7 @@ export const GrammarDynamicEngine: React.FC<GrammarDynamicEngineProps> = ({
                 </div>
               )}
             </div>
-            <div className="flex justify-between text-[11px] font-semibold text-slate-500 mt-2">
+            <div className="flex justify-between text-[15px] font-semibold text-slate-500 mt-2">
               <span>Past (Quá khứ)</span>
               <span>Present (Hiện tại)</span>
               <span>Future (Tương lai)</span>
@@ -274,7 +274,7 @@ export const GrammarDynamicEngine: React.FC<GrammarDynamicEngineProps> = ({
                   className={`px-3 py-2 rounded-xl border transition-all duration-300 ${ROLE_COLORS[tok.role]}`}
                 >
                   <div className="text-sm font-extrabold">{tok.text}</div>
-                  <div className="text-[10px] font-semibold opacity-80 mt-0.5">{tok.labelVi}</div>
+                  <div className="text-[15px] font-semibold opacity-80 mt-0.5">{tok.labelVi}</div>
                 </div>
               ))}
             </div>

@@ -729,7 +729,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                       {tfEval.canTeacherApprove && tfEval.reconstructedSentence && (
                         <div className="pt-1.5 border-t border-current/15 flex flex-wrap items-center justify-between gap-2">
                           <span className="text-xs opacity-85">
-                            Hệ thống chấm theo tập đáp án chuẩn &amp; quy tắc ngữ pháp cục bộ. Nếu câu này đúng nghĩa và ngữ pháp:
+                            Nếu câu trả lời này đúng nghĩa và ngữ pháp, giáo viên có thể chấp nhận:
                           </span>
                           <button
                             type="button"

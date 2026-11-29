@@ -15,12 +15,12 @@ export const GuideView: React.FC = () => {
   const sections = [
     {
       icon: FileUp,
-      title: '01. Tải tài liệu DOCX, PDF hoặc ảnh chụp thành bài trình chiếu',
+      title: '01. Tải tài liệu Word, PDF hoặc ảnh chụp thành bài trình chiếu',
       steps: [
         'Tại Trang chủ, kéo thả tệp Word (.docx), PDF hoặc chọn cùng lúc nhiều ảnh JPG/PNG/WebP.',
-        'Chọn khối lớp (10, 11, 12) và kỹ năng ưu tiên (hoặc để tự động nhận diện).',
-        'Ở Bước 3 (Kiểm tra nội dung), kiểm tra các câu được đánh dấu "Cần kiểm tra", xác nhận phần gạch chân phát âm <u>...</u> và đáp án trước khi nhấn "Tạo bài trình chiếu".',
-        'Với tệp DOCX, phần chữ gạch chân và đoạn văn đọc hiểu gốc được trích xuất trực tiếp ngoại tuyến mà không cần AI.',
+        'Chọn cấp học, khối lớp (lớp 1–12) và kỹ năng giảng dạy (hoặc để hệ thống tự nhận diện).',
+        'Ở Bước 3 (Kiểm tra nội dung), rà soát các câu được đánh dấu "Cần kiểm tra", kiểm tra phần chữ gạch chân phát âm và đáp án trước khi nhấn "Tạo bài trình chiếu".',
+        'Với tệp Word (.docx), phần chữ gạch chân và đoạn văn đọc hiểu gốc được giữ nguyên trực tiếp ngay trên thiết bị.',
       ],
     },
     {
@@ -28,9 +28,9 @@ export const GuideView: React.FC = () => {
       title: '02. Biên tập bài giảng 3 khung trực quan',
       steps: [
         'Cột trái: Thêm slide theo mẫu kỹ năng, nhân bản, xóa và kéo thả thay đổi thứ tự slide.',
-        'Khung giữa: Sửa trực tiếp tiêu đề, hướng dẫn và xem trước nội dung slide theo thời gian thực.',
+        'Khung giữa: Sửa trực tiếp tiêu đề, hướng dẫn và xem trước nội dung slide ngay lập tức.',
         'Cột phải: Công cụ chỉnh sửa thay đổi theo từng đối tượng đang chọn (Slide, Câu hỏi, Bài đọc, Âm thanh, Từ vựng IPA, Speaking, Writing, Ảnh/Video).',
-        'Sử dụng Hoàn tác (Undo) / Làm lại (Redo) và bấm "Lưu bài" để lưu cục bộ vào IndexedDB.',
+        'Sử dụng Hoàn tác (Undo) / Làm lại (Redo) và bấm "Lưu bài" để lưu bài giảng trực tiếp trên thiết bị.',
       ],
     },
     {
@@ -38,38 +38,38 @@ export const GuideView: React.FC = () => {
       title: '03. Trình chiếu tương tác 16:9 trên máy chiếu & TV',
       steps: [
         'Sử dụng phím mũi tên Trái / Phải hoặc nút Previous / Next để chuyển slide.',
-        'Đáp án KHÔNG tự động lộ khi mở slide — giáo viên chủ động bấm "Check Answer", "Show Answer", "Show Explanation" đúng thời điểm.',
+        'Đáp án chỉ hiển thị khi giáo viên chủ động bấm "Check Answer", "Show Answer" hoặc "Show Explanation".',
         'Chuyển nhanh chế độ "Máy chiếu tương phản cao" hoặc tăng cỡ chữ A+ khi dạy phòng rộng.',
-        'Mở đồng hồ Timer cho hoạt động thảo luận nhóm và bật Notes để xem gợi ý giảng dạy.',
+        'Mở đồng hồ Timer cho hoạt động thảo luận nhóm và bật Ghi chú để xem gợi ý giảng dạy.',
       ],
     },
     {
       icon: Headphones,
       title: '04. Dạy học đủ 4 kỹ năng & Vocabulary – Grammar – Pronunciation',
       steps: [
-        'Listening: Mở bài mẫu nghe ngay không cần tải tệp; hỗ trợ đủ 3 nguồn âm thanh (Bài nghe có sẵn, Tải âm thanh MP3/WAV riêng, Tạo giọng đọc Anh-Anh/Anh-Mỹ từ transcript), tốc độ 0.8× / 1× / 1.15×, ẩn/hiện transcript và đồng bộ mốc thời gian câu hỏi.',
+        'Listening: Mở bài mẫu nghe trực tiếp; hỗ trợ đủ 3 nguồn âm thanh (Bài nghe có sẵn, Tải âm thanh MP3/WAV riêng, Tạo giọng đọc Anh-Anh/Anh-Mỹ từ transcript), tốc độ 0.8× / 1× / 1.15×, ẩn/hiện transcript và đồng bộ mốc thời gian câu hỏi.',
         'Speaking: Luyện phát âm theo IPA, ghi âm giọng nói bằng micro, nghe lại bản ghi và chấm theo 6 tiêu chí (Pronunciation, Fluency, Vocabulary, Grammar, Interaction, Task Achievement).',
-        'Reading: Đoạn văn gốc giữ nguyên bên trái (có chế độ mở rộng và tô sáng dẫn chứng), câu hỏi chùm đi kèm bên phải.',
-        'Writing: Khung soạn thảo đếm từ tự động, gợi ý dàn ý, lưu bài viết vào IndexedDB, hỗ trợ nhận xét lỗi ngữ pháp/từ vựng (không viết bài thay học sinh).',
+        'Reading: Đoạn văn gốc giữ nguyên bên trái (có chế độ mở rộng và tô sáng dẫn chứng), câu hỏi đi kèm bên phải.',
+        'Writing: Khung soạn thảo đếm từ tự động, gợi ý dàn ý, lưu bài viết trên thiết bị và hỗ trợ nhận xét ngữ pháp, từ vựng.',
       ],
     },
     {
       icon: FileDown,
-      title: '05. Xuất Word, PDF, PowerPoint & Lưu trữ dự án',
+      title: '05. Xuất Word, PDF, PowerPoint & Sao lưu dự án',
       steps: [
         'Xuất Word (.docx): Giữ nguyên đoạn văn, đánh số câu hỏi, gạch chân phát âm và kèm bảng đáp án cuối trang.',
-        'Xuất PowerPoint (.pptx): Khổ 16:9 kèm nội dung, hình ảnh và ghi chú đáp án trong Presenter Notes. Lưu ý: các tương tác web như kéo thả/ghi âm chạy đầy đủ khi trình chiếu trực tiếp trên ứng dụng web.',
+        'Xuất PowerPoint (.pptx): Khổ 16:9 kèm nội dung, hình ảnh và ghi chú đáp án trong Presenter Notes. Các hoạt động tương tác trực tiếp (kéo thả, ghi âm) hoạt động đầy đủ khi trình chiếu trên ứng dụng web.',
         'Xuất PDF / In bài tập: Tạo bản in A4 rõ nét trực tiếp từ trình duyệt.',
-        'Xuất / Nhập tệp .ess.json để chia sẻ bài giảng giữa các máy tính của tổ chuyên môn.',
+        'Sao lưu / Nhập tệp dự án (.ess.json) để chia sẻ bài giảng giữa các máy tính của tổ chuyên môn.',
       ],
     },
     {
       icon: WifiOff,
-      title: '06. Cài đặt ứng dụng PWA & Dạy học ngoại tuyến (Offline)',
+      title: '06. Cài đặt ứng dụng & Dạy học ngoại tuyến (Offline)',
       steps: [
         'Bấm nút "Cài đặt ứng dụng" trên thanh công cụ hoặc trong Cài đặt để cài lên Windows / macOS qua Chrome hoặc Edge.',
-        'Khi mất mạng trên lớp: mở bài đã lưu, chỉnh sửa, trình chiếu 16:9, làm bài tập tương tác, phát file âm thanh đã gắn và ghi âm đều hoạt động bình thường.',
-        'Các tác vụ AI trực tuyến (OCR ảnh/PDF scan, nhận xét Writing bằng AI, tạo câu hỏi AI từ transcript) sẽ tự thông báo khi không có mạng.',
+        'Khi lớp học không có mạng: mở bài đã lưu, chỉnh sửa, trình chiếu 16:9, làm bài tập tương tác, phát âm thanh đã gắn và ghi âm đều hoạt động bình thường.',
+        'Các tính năng cần kết nối mạng (nhận diện ảnh chụp/PDF scan, tạo tệp giọng đọc WAV trực tuyến) sẽ tự thông báo khi thiết bị ngoại tuyến.',
       ],
     },
   ];

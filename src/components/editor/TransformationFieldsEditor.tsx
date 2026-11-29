@@ -163,7 +163,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
         <div className="rounded-xl border border-indigo-200 bg-white p-3.5 space-y-3 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
             <span className="font-semibold text-indigo-800">
-              Chế độ thử nghiệm trực tiếp như học sinh (nhập thử để kiểm tra chấm điểm)
+              Xem trước giao diện học sinh và kiểm tra cách chấm bài
             </span>
             <div className="flex items-center gap-1.5">
               <button
@@ -210,7 +210,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
       {/* Row 1: Subtype, Grade, Unit, Level, Points */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
         <div className="sm:col-span-2">
-          <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+          <label className="text-[15px] font-semibold text-slate-600 block mb-1">
             Dạng viết lại câu (5 dạng chuẩn)
           </label>
           <select
@@ -234,7 +234,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
         </div>
 
         <div>
-          <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+          <label className="text-[15px] font-semibold text-slate-600 block mb-1">
             Mức độ nhận thức
           </label>
           <select
@@ -254,7 +254,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
 
         {showPointsField && (
           <div>
-            <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+            <label className="text-[15px] font-semibold text-slate-600 block mb-1">
               Điểm số
             </label>
             <input
@@ -276,7 +276,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
       {showGradeUnitFields && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
-            <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+            <label className="text-[15px] font-semibold text-slate-600 block mb-1">
               Khối lớp
             </label>
             <select
@@ -294,7 +294,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
             </select>
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+            <label className="text-[15px] font-semibold text-slate-600 block mb-1">
               Unit (Global Success)
             </label>
             <select
@@ -313,7 +313,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
             </select>
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+            <label className="text-[15px] font-semibold text-slate-600 block mb-1">
               Chủ điểm ngữ pháp
             </label>
             <input
@@ -330,7 +330,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
       {/* Row 2: Original Sentence & Instruction */}
       <div className="space-y-2.5">
         <div>
-          <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+          <label className="text-[15px] font-semibold text-slate-700 block mb-1">
             Câu gốc (Original Sentence) *
           </label>
           <textarea
@@ -342,7 +342,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
           />
         </div>
         <div>
-          <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+          <label className="text-[15px] font-semibold text-slate-600 block mb-1">
             Yêu cầu viết lại (Instruction — tùy chọn)
           </label>
           <input
@@ -358,7 +358,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
       {/* Row 3: Format-specific fields (Given Start/End, Gap Template, Keyword, Word Limit) */}
       {meta.subtype === 'gap_completion' ? (
         <div>
-          <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+          <label className="text-[15px] font-semibold text-slate-700 block mb-1">
             Mẫu câu có chỗ trống (dùng <code className="bg-slate-200 px-1 rounded">___</code> cho mỗi chỗ trống)
           </label>
           <input
@@ -372,7 +372,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           <div>
-            <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+            <label className="text-[15px] font-semibold text-slate-600 block mb-1">
               Phần đầu cho trước (Given Start — tùy chọn)
             </label>
             <input
@@ -384,7 +384,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
             />
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+            <label className="text-[15px] font-semibold text-slate-600 block mb-1">
               Phần cuối cho trước (Given End — tùy chọn)
             </label>
             <input
@@ -400,7 +400,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
         <div>
-          <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+          <label className="text-[15px] font-semibold text-slate-600 block mb-1">
             Từ khóa yêu cầu (Keyword)
           </label>
           <input
@@ -425,7 +425,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
         </div>
         <div className="grid grid-cols-2 gap-1.5">
           <div>
-            <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+            <label className="text-[15px] font-semibold text-slate-600 block mb-1">
               Số từ tối thiểu
             </label>
             <input
@@ -445,7 +445,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
             />
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+            <label className="text-[15px] font-semibold text-slate-600 block mb-1">
               Số từ tối đa
             </label>
             <input
@@ -470,7 +470,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
       {/* Row 4: Primary Answer & Accepted Equivalents */}
       <div className="space-y-2.5 pt-1 border-t border-indigo-100">
         <div>
-          <label className="text-[11px] font-semibold text-emerald-800 block mb-1">
+          <label className="text-[15px] font-semibold text-emerald-800 block mb-1">
             Đáp án chuẩn chính (Model Answer) *
           </label>
           <input
@@ -484,7 +484,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <label className="text-[11px] font-semibold text-slate-700">
+            <label className="text-[15px] font-semibold text-slate-700">
               Các đáp án tương đương được chấp nhận ({acceptedList.length})
             </label>
             <button
@@ -492,7 +492,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
               onClick={() =>
                 onChange({...value, acceptedAnswers: [...acceptedList, '']})
               }
-              className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50"
+              className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-white px-2 py-0.5 text-[15px] font-semibold text-indigo-700 hover:bg-indigo-50"
             >
               <Plus className="w-3 h-3" />
               Thêm đáp án chấp nhận
@@ -530,14 +530,14 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
       {/* Row 5: Progressive Hints */}
       <div className="space-y-1.5 pt-1 border-t border-indigo-100">
         <div className="flex items-center justify-between">
-          <label className="text-[11px] font-semibold text-amber-800 inline-flex items-center gap-1">
+          <label className="text-[15px] font-semibold text-amber-800 inline-flex items-center gap-1">
             <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
             Gợi ý từng bước (ẩn trong chế độ thi chính thức) ({hintsList.length})
           </label>
           <button
             type="button"
             onClick={() => updateMeta({hints: [...hintsList, '']})}
-            className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-50"
+            className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-white px-2 py-0.5 text-[15px] font-semibold text-amber-800 hover:bg-amber-50"
           >
             <Plus className="w-3 h-3" />
             Thêm gợi ý
@@ -545,7 +545,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
         </div>
         {hintsList.map((hint, idx) => (
           <div key={idx} className="flex items-center gap-1.5">
-            <span className="text-[11px] font-bold text-amber-700 w-12 shrink-0">
+            <span className="text-[15px] font-bold text-amber-700 w-12 shrink-0">
               Bước {idx + 1}:
             </span>
             <input
@@ -577,7 +577,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
       {/* Row 6: Structure Pattern & Explanation */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1 border-t border-indigo-100">
         <div>
-          <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+          <label className="text-[15px] font-semibold text-slate-600 block mb-1">
             Công thức / Cấu trúc ngữ pháp
           </label>
           <input
@@ -589,7 +589,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
           />
         </div>
         <div>
-          <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+          <label className="text-[15px] font-semibold text-slate-600 block mb-1">
             Ghi chú ôn tập ngữ pháp
           </label>
           <input
@@ -603,7 +603,7 @@ export const TransformationFieldsEditor: React.FC<TransformationFieldsEditorProp
       </div>
 
       <div>
-        <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+        <label className="text-[15px] font-semibold text-slate-700 block mb-1">
           Giải thích chi tiết (Explanation)
         </label>
         <textarea

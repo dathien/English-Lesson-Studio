@@ -230,7 +230,7 @@ export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
             <button
               type="button"
               onClick={() => setAccent((a) => (a === 'en-GB' ? 'en-US' : 'en-GB'))}
-              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-[14px] font-bold text-blue-700 hover:bg-blue-50"
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-[15px] font-bold text-blue-700 hover:bg-blue-50"
             >
               Giọng: {accent === 'en-GB' ? 'Anh–Anh (UK)' : 'Anh–Mỹ (US)'}
             </button>
@@ -289,7 +289,7 @@ export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
       <section className="relative overflow-hidden rounded-3xl border border-blue-200/80 bg-gradient-to-br from-blue-700 via-blue-800 to-indigo-900 p-6 text-white shadow-lg sm:p-8">
         <div className="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div className="max-w-2xl space-y-2.5">
-            <div className="inline-flex items-center gap-2 rounded-lg bg-white/15 px-3 py-1 text-[14px] font-semibold text-blue-100">
+            <div className="inline-flex items-center gap-2 rounded-lg bg-white/15 px-3 py-1 text-[15px] font-semibold text-blue-100">
               <Compass className="h-4 w-4" />
               English Interactive World 2D/3D · THPT 10 · 11 · 12
             </div>
@@ -318,7 +318,7 @@ export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
               className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[15px] font-bold text-blue-900 shadow-sm hover:bg-blue-50"
             >
               <HelpCircle className="h-4 w-4" />
-              Hướng dẫn & Đối soát
+              Hướng dẫn sử dụng
             </button>
           </div>
         </div>
@@ -336,9 +336,9 @@ export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
               key={k.label}
               className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3"
             >
-              <div className="text-[13px] font-medium text-blue-100">{k.label}</div>
+              <div className="text-[15px] font-medium text-blue-100">{k.label}</div>
               <div className="mt-0.5 text-[22px] font-extrabold text-white">{k.value}</div>
-              <div className="text-[12px] text-blue-200">{k.sub}</div>
+              <div className="text-[15px] text-blue-200">{k.sub}</div>
             </div>
           ))}
         </div>
@@ -379,7 +379,7 @@ export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
                 key={g}
                 type="button"
                 onClick={() => setGradeFilter(g)}
-                className={`rounded-lg px-3.5 py-1.5 text-[14px] font-semibold transition-colors ${
+                className={`rounded-lg px-3.5 py-1.5 text-[15px] font-semibold transition-colors ${
                   gradeFilter === g
                     ? 'bg-slate-900 text-white'
                     : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -393,7 +393,7 @@ export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
               <button
                 type="button"
                 onClick={() => setOnlyFavorites((f) => !f)}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[14px] font-semibold ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[15px] font-semibold ${
                   onlyFavorites
                     ? 'border-amber-300 bg-amber-50 text-amber-900'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -435,12 +435,12 @@ export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-lg bg-blue-100 px-2.5 py-1 text-[13px] font-bold text-blue-800">
+                    <span className="rounded-lg bg-blue-100 px-2.5 py-1 text-[15px] font-bold text-blue-800">
                       Lớp {w.grade} · Unit {w.unitNumber}
                     </span>
                     <div className="flex items-center gap-1.5">
                       {isCompleted && (
-                        <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-emerald-700">
+                        <span className="inline-flex items-center gap-1 text-[15px] font-semibold text-emerald-700">
                           <CheckCircle2 className="h-4 w-4" />
                           Hoàn thành
                         </span>
@@ -453,11 +453,11 @@ export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
                     {w.titleEn}
                   </h2>
                   <p className="mt-0.5 text-[15px] font-semibold text-blue-700">{w.titleVi}</p>
-                  <p className="mt-2 text-[14px] leading-relaxed text-slate-600">
+                  <p className="mt-2 text-[15px] leading-relaxed text-slate-600">
                     {w.subtitleVi}
                   </p>
 
-                  <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3 text-[13px] font-medium text-slate-700">
+                  <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3 text-[15px] font-medium text-slate-700">
                     <span className="inline-flex items-center gap-1 text-emerald-800">
                       <Gamepad2 className="h-4 w-4 text-emerald-600" />
                       {w.missions.length} nhiệm vụ
@@ -504,7 +504,7 @@ export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
                   <button
                     type="button"
                     onClick={() => openUnit(bundle, '2d')}
-                    className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-[14px] font-semibold text-slate-700 hover:bg-slate-50"
+                    className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-[15px] font-semibold text-slate-700 hover:bg-slate-50"
                     title="Mở phiên bản hoạt động 2D"
                   >
                     2D
@@ -530,18 +530,18 @@ export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[13px] font-bold text-slate-800">
+                    <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[15px] font-bold text-slate-800">
                       Lớp {bundle.grade} · Unit {bundle.unitNumber}
                     </span>
                     {has3D && (
-                      <span className="rounded-lg bg-emerald-100 px-2 py-0.5 text-[12px] font-bold text-emerald-800">
+                      <span className="rounded-lg bg-emerald-100 px-2 py-0.5 text-[15px] font-bold text-emerald-800">
                         Có Không gian 3D
                       </span>
                     )}
                   </div>
                   <h2 className="mt-2.5 text-[17px] font-bold text-slate-900">{bundle.titleEn}</h2>
                   <p className="text-[15px] text-slate-600">{bundle.titleVi}</p>
-                  <div className="mt-2.5 flex flex-wrap gap-2 text-[13px] text-slate-600">
+                  <div className="mt-2.5 flex flex-wrap gap-2 text-[15px] text-slate-600">
                     <span className="inline-flex items-center gap-1">
                       <BookOpen className="h-3.5 w-3.5 text-blue-600" />
                       {bundle.vocab.length} từ vựng
@@ -564,7 +564,7 @@ export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
                     <button
                       type="button"
                       onClick={() => openUnit(bundle, '3d')}
-                      className="inline-flex items-center gap-1 rounded-xl bg-blue-600 px-3.5 py-2.5 text-[14px] font-semibold text-white hover:bg-blue-700"
+                      className="inline-flex items-center gap-1 rounded-xl bg-blue-600 px-3.5 py-2.5 text-[15px] font-semibold text-white hover:bg-blue-700"
                     >
                       <Box className="h-4 w-4" />
                       3D
@@ -589,16 +589,16 @@ export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-lg bg-indigo-100 px-2.5 py-1 text-[13px] font-bold text-indigo-800">
+                  <span className="rounded-lg bg-indigo-100 px-2.5 py-1 text-[15px] font-bold text-indigo-800">
                     {g.id} · Lớp {g.gradeFocus.join(' · ')}
                   </span>
-                  <span className="text-[13px] font-semibold text-slate-500">
+                  <span className="text-[15px] font-semibold text-slate-500">
                     {g.exercises.length} câu tập
                   </span>
                 </div>
                 <h2 className="mt-2.5 text-[17px] font-bold text-slate-900">{g.titleEn}</h2>
                 <p className="text-[15px] font-medium text-indigo-700">{g.titleVi}</p>
-                <div className="mt-2 rounded-lg bg-slate-50 px-3 py-2 font-mono text-[13px] text-slate-800">
+                <div className="mt-2 rounded-lg bg-slate-50 px-3 py-2 font-mono text-[15px] text-slate-800">
                   {g.formulaEn}
                 </div>
               </div>
@@ -627,16 +627,16 @@ export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-lg bg-rose-100 px-2.5 py-1 text-[13px] font-bold text-rose-800">
+                  <span className="rounded-lg bg-rose-100 px-2.5 py-1 text-[15px] font-bold text-rose-800">
                     {p.id} · Lớp {p.gradeFocus.join(' · ')}
                   </span>
-                  <span className="text-[13px] font-semibold text-slate-500">
+                  <span className="text-[15px] font-semibold text-slate-500">
                     2D + 3D Khẩu hình
                   </span>
                 </div>
                 <h2 className="mt-2.5 text-[17px] font-bold text-slate-900">{p.titleEn}</h2>
                 <p className="text-[15px] font-medium text-rose-700">{p.titleVi}</p>
-                <p className="mt-1.5 text-[14px] text-slate-600">{p.objectiveVi}</p>
+                <p className="mt-1.5 text-[15px] text-slate-600">{p.objectiveVi}</p>
               </div>
               <button
                 type="button"
@@ -663,16 +663,16 @@ export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-lg bg-emerald-100 px-2.5 py-1 text-[13px] font-bold text-emerald-800">
+                  <span className="rounded-lg bg-emerald-100 px-2.5 py-1 text-[15px] font-bold text-emerald-800">
                     Lớp {r.grade} · Unit {r.unitNumber}
                   </span>
-                  <span className="text-[13px] font-semibold text-slate-500">
+                  <span className="text-[15px] font-semibold text-slate-500">
                     {r.nodes.length} lượt thoại
                   </span>
                 </div>
                 <h2 className="mt-2.5 text-[17px] font-bold text-slate-900">{r.titleEn}</h2>
                 <p className="text-[15px] font-medium text-emerald-800">{r.titleVi}</p>
-                <p className="mt-1.5 text-[14px] text-slate-600">{r.settingVi}</p>
+                <p className="mt-1.5 text-[15px] text-slate-600">{r.settingVi}</p>
               </div>
               <button
                 type="button"

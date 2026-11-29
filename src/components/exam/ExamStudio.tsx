@@ -210,9 +210,9 @@ export const ExamStudio: React.FC<ExamStudioProps> = ({
         }
         return [saved, ...prev];
       });
-      notify('success', `Đã lưu hồ sơ "${saved.title}" vào bộ nhớ máy (IndexedDB).`);
+      notify('success', `Đã lưu hồ sơ "${saved.title}" thành công.`);
     } catch {
-      notify('error', 'Không thể lưu hồ sơ vào bộ nhớ trình duyệt.');
+      notify('error', 'Không thể lưu hồ sơ trên thiết bị. Vui lòng thử lại.');
     }
   };
 
@@ -537,7 +537,7 @@ export const ExamStudio: React.FC<ExamStudioProps> = ({
                   }`}
                 >
                   <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-extrabold shrink-0 ${
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[15px] font-extrabold shrink-0 ${
                       active ? 'bg-white text-[#2563EB]' : 'bg-slate-200 text-slate-700'
                     }`}
                   >
@@ -614,7 +614,7 @@ export const ExamStudio: React.FC<ExamStudioProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left Navigation Sidebar */}
         <aside className="lg:col-span-3 xl:col-span-2 rounded-[18px] border border-slate-200 bg-white p-3 shadow-xs lg:sticky lg:top-20">
-          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2.5 py-1.5">
+          <div className="text-[15px] font-bold text-slate-400 uppercase tracking-wider px-2.5 py-1.5">
             Quy trình &amp; Kho đề
           </div>
           <nav className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
@@ -626,7 +626,7 @@ export const ExamStudio: React.FC<ExamStudioProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => setSection(item.id)}
-                  className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs sm:text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0 lg:w-full text-left ${
+                  className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs sm:text-[15px] font-semibold transition-colors whitespace-nowrap shrink-0 lg:w-full text-left ${
                     active
                       ? 'bg-blue-50 text-[#1E40AF] font-bold border border-blue-200/80'
                       : 'text-slate-700 hover:bg-slate-50 border border-transparent'
@@ -640,7 +640,7 @@ export const ExamStudio: React.FC<ExamStudioProps> = ({
                   </span>
                   {item.badge && (
                     <span
-                      className={`text-[11px] font-mono-tabular px-1.5 py-0.5 rounded-md ${
+                      className={`text-[15px] font-mono-tabular px-1.5 py-0.5 rounded-md ${
                         active ? 'bg-[#2563EB] text-white' : 'bg-slate-100 text-slate-600'
                       }`}
                     >
@@ -807,17 +807,17 @@ export const ExamStudio: React.FC<ExamStudioProps> = ({
                   <h2 className="font-display text-xl font-extrabold text-[#0F172A]">
                     Hướng dẫn quy trình 6 bước soạn bộ đề chuẩn GDPT 2018
                   </h2>
-                  <p className="text-sm text-[#475569]">
-                    Hoạt động hoàn toàn ngoại tuyến, không bắt buộc cấu hình API Key.
+                  <p className="text-[15px] text-[#475569]">
+                    Hoạt động ổn định ngay cả khi ngoại tuyến, đầy đủ công cụ soạn đề và kiểm tra chất lượng.
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[15px]">
                 {[
                   {
                     step: 'Bước 1 · Cấu hình phạm vi',
-                    desc: 'Chọn khối lớp 10–11–12, bộ sách (Global Success đã xác minh đầy đủ Unit 1–10 hoặc nhập PPCT riêng), loại bài kiểm tra (12 loại), thời lượng và chế độ đề Tốt nghiệp 2025.',
+                    desc: 'Chọn khối lớp 10–11–12, bộ sách (Global Success đủ Unit 1–10 hoặc nhập PPCT riêng), loại bài kiểm tra (12 loại), thời lượng và chế độ đề Tốt nghiệp 2025.',
                   },
                   {
                     step: 'Bước 2 · Ma trận đồng bộ',
@@ -832,8 +832,8 @@ export const ExamStudio: React.FC<ExamStudioProps> = ({
                     desc: 'Chọn câu từ Ngân hàng câu hỏi, tự gõ/sửa trực tiếp, nhập từ Word/PDF/ảnh, khóa từng câu quan trọng trước khi tái tạo lại, và phát thử hoặc tải MP3/WAV cho bài Listening.',
                   },
                   {
-                    step: 'Bước 5 · Đáp án, Kiểm toán & Rubric',
-                    desc: 'Hệ thống tự sinh đáp án chuẩn, kiểm tra trùng phương án hoặc sai mã đáp án, đồng bộ transcript bài nghe và cung cấp Rubric chấm Writing & Speaking 5 tiêu chí tùy chỉnh.',
+                    step: 'Bước 5 · Đáp án, Kiểm tra & Rubric',
+                    desc: 'Hệ thống tự tạo đáp án chuẩn, kiểm tra trùng phương án hoặc sai mã đáp án, đồng bộ transcript bài nghe và cung cấp Rubric chấm Writing & Speaking 5 tiêu chí tùy chỉnh.',
                   },
                   {
                     step: 'Bước 6 · Trộn mã đề, Xuất ZIP & Trình chiếu',

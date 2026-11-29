@@ -288,7 +288,7 @@ export const CompactAnswerEditor: React.FC<CompactAnswerEditorProps> = ({
             }
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => setPlainPaste((v) => !v)}
-            className={`ml-auto rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
+            className={`ml-auto rounded-md px-1.5 py-0.5 text-[15px] font-semibold ${
               plainPaste
                 ? 'bg-slate-200 text-slate-800'
                 : 'bg-white text-[#1E40AF] border border-blue-200'

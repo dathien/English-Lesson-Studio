@@ -903,12 +903,12 @@ export function parseStructuredEnglishText(
   }
   if (detectedSkill === 'listening' && !transcript.trim()) {
     warnings.push(
-      'Tài liệu là bài Listening nhưng không chứa transcript sẵn. Hệ thống không tự tạo transcript — giáo viên có thể tùy chọn tải tệp âm thanh MP3/WAV hoặc nhập transcript để tạo giọng đọc.',
+      'Tài liệu bài Nghe chưa có nội dung bài nghe kèm theo. Giáo viên có thể tải tệp âm thanh MP3/WAV hoặc nhập lời thoại để tạo giọng đọc.',
     );
   }
   if (questions.length === 0 && passages.length === 0) {
     warnings.push(
-      'Bộ phân tích cục bộ không tìm thấy cấu trúc câu hỏi chuẩn (ví dụ: "1.", "Question 1:", "A. B. C. D."). Bạn có thể chỉnh sửa trực tiếp ở Bước 3 hoặc dùng AI hỗ trợ nếu đang trực tuyến.',
+      'Chưa nhận diện được cấu trúc câu hỏi chuẩn (ví dụ: "1.", "Question 1:", "A. B. C. D."). Bạn có thể chỉnh sửa trực tiếp ở Bước 3 hoặc bật hỗ trợ phân tích thông minh khi trực tuyến.',
     );
   }
   const missingKeyCount = questions.filter((q) => !q.correctAnswer && q.type !== 'matching').length;
@@ -1032,7 +1032,7 @@ export async function processUploadedFiles(
       pageCount: imageFiles.length,
       warnings: [
         aiRes.error ||
-          'Dịch vụ AI thị giác (OCR) không khả dụng. Hệ thống đã giữ nguyên hình ảnh gốc để bạn chèn trực tiếp vào slide hoặc tự nhập câu hỏi ở Bước 3.',
+          'Chưa thể đọc chữ tự động từ hình ảnh. Hệ thống đã giữ nguyên ảnh gốc để bạn chèn vào slide hoặc nhập câu hỏi ở Bước 3.',
       ],
       usedAI: false,
     };
@@ -1124,7 +1124,7 @@ export async function processUploadedFiles(
       warnings: [
         ...allWarnings,
         aiRes.error ||
-          'Không thể chạy OCR tự động cho PDF scan khi dịch vụ AI không khả dụng. Ảnh các trang đã được trích xuất để bạn đối chiếu và nhập trực tiếp.',
+          'Chưa thể nhận diện chữ tự động cho PDF dạng ảnh khi ngoại tuyến. Ảnh các trang đã được trích xuất để bạn xem và nhập trực tiếp.',
       ],
       usedAI: false,
     };

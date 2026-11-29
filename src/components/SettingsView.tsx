@@ -28,7 +28,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     await onSaveSettings(form);
-    setSavedNotice('Đã lưu cài đặt hệ thống vào IndexedDB.');
+    setSavedNotice('Đã lưu cài đặt hệ thống.');
     setTimeout(() => setSavedNotice(null), 3000);
   };
 
@@ -40,7 +40,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       const lesson = await importLessonFromJsonFile(file);
       onLessonImported(lesson);
     } catch (err) {
-      setImportError(err instanceof Error ? err.message : 'Không thể nhập tệp JSON dự án.');
+      setImportError(
+        err instanceof Error
+          ? err.message
+          : 'Không thể đọc tệp dự án. Vui lòng chọn đúng tệp sao lưu của English Lesson Studio.',
+      );
     } finally {
       e.target.value = '';
     }
@@ -165,38 +169,38 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <PWAInstallButton />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-200 text-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-200 text-[15px]">
           <div className="space-y-1">
             <div className="font-semibold text-slate-900 flex items-center gap-2">
               <Database className="w-4 h-4 text-[#0284C7]" />
-              Dữ liệu cục bộ IndexedDB
+              Dữ liệu lưu trên thiết bị
             </div>
-            <p className="text-xs text-slate-600">
-              Hiện đang lưu <strong className="font-mono-tabular">{savedLessonsCount}</strong> bài giảng tự soạn/nhập cùng các bản ghi âm và bài viết học sinh trên trình duyệt này.
+            <p className="text-[15px] text-slate-600">
+              Hiện đang lưu <strong className="font-mono-tabular">{savedLessonsCount}</strong> bài giảng cùng các bản ghi âm và bài viết học sinh trên trình duyệt này.
             </p>
           </div>
 
           <div className="space-y-1">
-            <div className="font-semibold text-slate-900">Dịch vụ AI phía máy chủ</div>
-            <p className="text-xs text-slate-600">
+            <div className="font-semibold text-slate-900">Trạng thái kết nối</div>
+            <p className="text-[15px] text-slate-600">
               {!aiStatus.online
-                ? 'Đang ngoại tuyến — các tính năng AI trực tuyến tạm ngưng, toàn bộ chức năng cục bộ hoạt động bình thường.'
+                ? 'Thiết bị đang ngoại tuyến — các chức năng soạn bài, trình chiếu và lưu trữ trên máy vẫn hoạt động bình thường.'
                 : aiStatus.configured
-                  ? 'Đã kết nối an toàn qua máy chủ (không yêu cầu giáo viên nhập API key).'
-                  : 'Chưa kích hoạt dịch vụ AI trên máy chủ — hệ thống vận hành đầy đủ bằng bộ phân tích cấu trúc cục bộ.'}
+                  ? 'Đang trực tuyến — hỗ trợ đầy đủ nhận diện ảnh chụp và tạo bài trình chiếu.'
+                  : 'Đang hoạt động ổn định — các chức năng soạn bài, nhập Word/PDF và trình chiếu hoạt động đầy đủ trên thiết bị.'}
             </p>
           </div>
         </div>
       </div>
 
-      {/* Import JSON Project */}
+      {/* Import Project Backup */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="font-semibold text-base text-slate-900">Nhập dự án từ tệp JSON (.ess.json)</h2>
-          <p className="text-sm text-slate-600">
+          <h2 className="font-semibold text-base text-slate-900">Nhập tệp dự án đã sao lưu (.ess.json)</h2>
+          <p className="text-[15px] text-slate-600">
             Mở lại bài giảng đã sao lưu hoặc nhận chia sẻ từ đồng nghiệp trong tổ Tiếng Anh.
           </p>
-          {importError && <p className="text-xs text-rose-700 font-medium">{importError}</p>}
+          {importError && <p className="text-[15px] text-rose-700 font-medium">{importError}</p>}
         </div>
         <div>
           <input
@@ -209,10 +213,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <button
             type="button"
             onClick={() => jsonInputRef.current?.click()}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-[15px] font-medium text-slate-800 hover:bg-slate-50"
           >
             <Upload className="w-4 h-4" />
-            Nhập tệp dự án (.json)
+            Nhập tệp dự án
           </button>
         </div>
       </div>

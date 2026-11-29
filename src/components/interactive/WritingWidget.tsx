@@ -114,7 +114,7 @@ export const WritingWidget: React.FC<WritingWidgetProps> = ({
     await saveSubmissionToDB(record);
     const updated = await getSubmissionsByLesson(lessonId);
     setSavedDrafts(updated.filter((s) => s.type === 'writing' && s.slideId === slideId));
-    setSaveToast('Đã lưu bài viết và nhận xét vào IndexedDB.');
+    setSaveToast('Đã lưu bài viết và nhận xét.');
     setTimeout(() => setSaveToast(null), 3000);
   };
 

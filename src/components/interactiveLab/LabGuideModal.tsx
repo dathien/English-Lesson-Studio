@@ -56,7 +56,7 @@ export const LabGuideModal: React.FC<LabGuideModalProps> = ({open, onClose}) => 
               <h2 className="text-[18px] font-bold text-slate-900">
                 Hướng dẫn sử dụng & Kiểm định Thế giới Tiếng Anh 2D/3D
               </h2>
-              <p className="text-[14px] text-slate-600">
+              <p className="text-[15px] text-slate-600">
                 15 Không gian 3D tương tác · {auditSummary.totalMissions} Nhiệm vụ thực hành · 30 Hoạt động 2D THPT
               </p>
             </div>
@@ -93,7 +93,7 @@ export const LabGuideModal: React.FC<LabGuideModalProps> = ({open, onClose}) => 
             }`}
           >
             <ClipboardCheck className="h-4 w-4" />
-            Bảng đối soát 15 Không gian 3D & 30 Unit 2D
+            Danh mục 15 Không gian 3D &amp; 30 Unit 2D
           </button>
         </div>
 
@@ -120,7 +120,7 @@ export const LabGuideModal: React.FC<LabGuideModalProps> = ({open, onClose}) => 
                     2. Ba chế độ học & Chuỗi nhiệm vụ Tiếng Anh
                   </div>
                   <ul className="list-disc space-y-1.5 pl-5 text-slate-700">
-                    <li><strong>Khám phá (Explore):</strong> Tự do thử nghiệm mọi vật thể, nghe phát âm Anh–Anh / Anh–Mỹ và quan sát cơ chế phản ứng.</li>
+                    <li><strong>Khám phá (Explore):</strong> Tự do tương tác với mọi vật thể, nghe phát âm Anh–Anh / Anh–Mỹ và quan sát cơ chế phản ứng.</li>
                     <li><strong>Thực hành (Practice):</strong> Hoàn thành từng nhiệm vụ theo đúng trình tự thao tác tiếng Anh, có gợi ý và dịch song ngữ.</li>
                     <li><strong>Thử thách (Challenge):</strong> Hoàn thành chuỗi nhiệm vụ có tính điểm và đồng hồ đếm giờ (tắt gợi ý mặc định).</li>
                     <li>Nhấn <strong>2D ↔ 3D</strong> bất cứ lúc nào để chuyển sang hoạt động 2D tương ứng của cùng Unit trên máy cấu hình yếu.</li>
@@ -131,12 +131,12 @@ export const LabGuideModal: React.FC<LabGuideModalProps> = ({open, onClose}) => 
               <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4">
                 <div className="mb-2 flex items-center gap-2 font-bold text-blue-900">
                   <Layers className="h-5 w-5" />
-                  3. Tích hợp trọn vẹn vào Bài giảng & Ngân hàng Đề thi
+                  3. Tích hợp trọn vẹn vào Bài giảng &amp; Ngân hàng Đề thi
                 </div>
                 <p className="text-slate-700">
                   Mỗi không gian đều có nút <strong>Chèn vào bài giảng</strong> (chạy trực tiếp ngay trong trình chiếu lớp học),
                   <strong> Đẩy câu hỏi sang Ngân hàng đề thi</strong>, <strong>Tải gói dùng Offline</strong> và tab{' '}
-                  <strong>Chỉnh sửa (Giáo viên)</strong> sử dụng trình soạn thảo trực quan WYSIWYG.
+                  <strong>Chỉnh sửa (Giáo viên)</strong> với trình soạn thảo trực quan.
                 </p>
               </div>
             </div>
@@ -152,11 +152,11 @@ export const LabGuideModal: React.FC<LabGuideModalProps> = ({open, onClose}) => 
                   {label: 'Từ vựng & Role-Play', val: `${auditSummary.totalVocab}`, sub: `${auditSummary.totalRolePlay} tình huống`},
                 ].map((stat) => (
                   <div key={stat.label} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-                    <div className="text-[12px] font-semibold uppercase tracking-wide text-slate-500">
+                    <div className="text-[15px] font-semibold text-slate-600">
                       {stat.label}
                     </div>
                     <div className="mt-1 text-[20px] font-bold text-blue-700">{stat.val}</div>
-                    <div className="text-[12px] text-slate-600">{stat.sub}</div>
+                    <div className="text-[15px] text-slate-600">{stat.sub}</div>
                   </div>
                 ))}
               </div>
@@ -166,7 +166,7 @@ export const LabGuideModal: React.FC<LabGuideModalProps> = ({open, onClose}) => 
                   Danh sách 15 Không gian 3D tương tác chuyên sâu (THPT 10 · 11 · 12)
                 </h3>
                 <div className="overflow-x-auto rounded-xl border border-slate-200">
-                  <table className="w-full border-collapse text-left text-[14px]">
+                  <table className="w-full border-collapse text-left text-[15px]">
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-50 text-slate-700">
                         <th className="px-3.5 py-2.5 font-semibold">Lớp / Unit</th>
@@ -184,9 +184,9 @@ export const LabGuideModal: React.FC<LabGuideModalProps> = ({open, onClose}) => 
                           </td>
                           <td className="px-3.5 py-2.5">
                             <div className="font-semibold text-slate-900">{w.titleEn}</div>
-                            <div className="text-[13px] text-slate-500">{w.titleVi}</div>
+                            <div className="text-[15px] text-slate-500">{w.titleVi}</div>
                           </td>
-                          <td className="px-3.5 py-2.5 text-[13px] text-slate-700">
+                          <td className="px-3.5 py-2.5 text-[15px] text-slate-700">
                             {[
                               w.hasCharacter ? 'Nhân vật di chuyển' : null,
                               w.hasDragDrop ? 'Kéo thả 3D' : null,

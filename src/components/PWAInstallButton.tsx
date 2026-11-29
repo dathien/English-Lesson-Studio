@@ -43,7 +43,7 @@ export const PWAInstallButton: React.FC<{compact?: boolean}> = ({compact = false
           <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-slate-900">
-                Cài đặt English Slide Studio (PWA)
+                Cài đặt English Lesson Studio
               </h3>
               <button
                 type="button"
@@ -54,28 +54,28 @@ export const PWAInstallButton: React.FC<{compact?: boolean}> = ({compact = false
               </button>
             </div>
             {isIOS ? (
-              <ol className="list-decimal pl-5 space-y-2 text-sm text-slate-700">
+              <ol className="list-decimal pl-5 space-y-2 text-[15px] text-slate-700">
                 <li>Mở ứng dụng bằng trình duyệt <strong>Safari</strong>.</li>
                 <li>Chạm biểu tượng <strong>Chia sẻ (Share)</strong> ở thanh công cụ.</li>
                 <li>Chọn <strong>Thêm vào Màn hình chính (Add to Home Screen)</strong>.</li>
               </ol>
             ) : (
-              <ol className="list-decimal pl-5 space-y-2 text-sm text-slate-700">
+              <ol className="list-decimal pl-5 space-y-2 text-[15px] text-slate-700">
                 <li>
                   Trên <strong>Windows / macOS</strong>, dùng <strong>Google Chrome</strong> hoặc <strong>Microsoft Edge</strong>.
                 </li>
                 <li>
-                  Nhấn biểu tượng <strong>Cài đặt ứng dụng (Install)</strong> ở góc phải thanh địa chỉ, hoặc vào menu trình duyệt → <strong>Lưu và chia sẻ → Cài đặt English Slide Studio</strong>.
+                  Nhấn biểu tượng <strong>Cài đặt ứng dụng (Install)</strong> ở góc phải thanh địa chỉ, hoặc vào menu trình duyệt → <strong>Lưu và chia sẻ → Cài đặt English Lesson Studio</strong>.
                 </li>
                 <li>
-                  Sau khi cài đặt, ứng dụng mở như phần mềm độc lập và hoạt động offline với toàn bộ bài đã lưu trong IndexedDB.
+                  Sau khi cài đặt, ứng dụng mở như phần mềm độc lập và hoạt động ngoại tuyến với toàn bộ bài giảng đã lưu trên thiết bị.
                 </li>
               </ol>
             )}
             <button
               type="button"
               onClick={() => setShowGuide(false)}
-              className="w-full rounded-lg bg-[#0F4C81] py-2.5 text-sm font-semibold text-white hover:bg-[#0B3A63]"
+              className="w-full rounded-lg bg-[#0F4C81] py-2.5 text-[15px] font-semibold text-white hover:bg-[#0B3A63]"
             >
               Đã hiểu
             </button>
@@ -91,10 +91,10 @@ export const OfflineIndicator: React.FC = () => {
   if (isOnline) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 z-40 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-medium text-amber-950 shadow-md">
+    <div className="fixed bottom-4 left-4 z-40 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-[15px] font-medium text-amber-950 shadow-md">
       <WifiOff className="w-4 h-4 text-amber-700 shrink-0" />
       <span>
-        Đang ngoại tuyến (Offline) — Mở bài, chỉnh sửa, trình chiếu &amp; ghi âm vẫn hoạt động; tính năng AI trực tuyến tạm ngưng.
+        Đang ngoại tuyến — Mở bài, chỉnh sửa, trình chiếu và ghi âm vẫn hoạt động bình thường.
       </span>
     </div>
   );

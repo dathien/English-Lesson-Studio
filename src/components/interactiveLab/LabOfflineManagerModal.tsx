@@ -147,7 +147,7 @@ export const LabOfflineManagerModal: React.FC<LabOfflineManagerModalProps> = ({
 
   const handleTriggerPwaInstall = () => {
     setPwaNotice(
-      'Toàn bộ 115 học liệu Interactive Lab đã được tích hợp cục bộ trong ứng dụng và lưu đệm IndexedDB. Để cài ra màn hình chính (PWA), hãy chọn biểu tượng "Cài đặt ứng dụng / Add to Home Screen" trên thanh địa chỉ trình duyệt Chrome/Edge/Safari.'
+      'Toàn bộ 115 học liệu tương tác đã được tích hợp sẵn trong ứng dụng. Để cài ra màn hình chính, hãy chọn biểu tượng "Cài đặt ứng dụng / Add to Home Screen" trên thanh địa chỉ trình duyệt Chrome, Edge hoặc Safari.'
     );
   };
 
@@ -160,10 +160,10 @@ export const LabOfflineManagerModal: React.FC<LabOfflineManagerModalProps> = ({
             <HardDrive className="w-5 h-5 text-blue-600" />
             <div>
               <h3 className="text-base font-extrabold text-slate-900">
-                Quản lý Học liệu Offline & Cài đặt Ứng dụng
+                Quản lý Học liệu Offline &amp; Cài đặt Ứng dụng
               </h3>
-              <p className="text-xs text-slate-500">
-                Lưu sẵn gói dữ liệu vào bộ nhớ IndexedDB trên máy để giảng dạy ổn định khi lớp học mất mạng.
+              <p className="text-[15px] text-slate-600">
+                Lưu sẵn gói dữ liệu trên thiết bị để giảng dạy ổn định khi lớp học không có mạng.
               </p>
             </div>
           </div>
@@ -191,8 +191,8 @@ export const LabOfflineManagerModal: React.FC<LabOfflineManagerModalProps> = ({
                 {isOnline ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
                 {isOnline ? 'Đang trực tuyến' : 'Đang ngoại tuyến (Offline)'}
               </span>
-              <span className="text-xs text-slate-700">
-                Đã lưu cục bộ: <strong>{packs.length} gói</strong> ({formatBytes(totalBytes)})
+              <span className="text-[15px] text-slate-700">
+                Đã lưu trên thiết bị: <strong>{packs.length} gói</strong> ({formatBytes(totalBytes)})
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -239,13 +239,13 @@ export const LabOfflineManagerModal: React.FC<LabOfflineManagerModalProps> = ({
                   >
                     <div>
                       <div className="text-xs font-extrabold text-slate-900">Trọn bộ Lớp {g}</div>
-                      <div className="text-[11px] text-slate-500">10 Units · 150 từ · 4 kỹ năng</div>
+                      <div className="text-[15px] text-slate-500">10 Units · 150 từ · 4 kỹ năng</div>
                     </div>
                     {saved ? (
                       <button
                         type="button"
                         onClick={() => handleDeletePack(key)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[15px] font-bold"
                         title="Bấm để gỡ khỏi bộ nhớ đệm"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
@@ -256,7 +256,7 @@ export const LabOfflineManagerModal: React.FC<LabOfflineManagerModalProps> = ({
                         type="button"
                         disabled={busyId === key}
                         onClick={() => handleDownloadGrade(g)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold hover:bg-blue-600"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[15px] font-bold hover:bg-blue-600"
                       >
                         <Download className="w-3.5 h-3.5" />
                         Lưu máy
@@ -280,13 +280,13 @@ export const LabOfflineManagerModal: React.FC<LabOfflineManagerModalProps> = ({
                   >
                     <div>
                       <div className="text-xs font-extrabold text-slate-900">{item.title}</div>
-                      <div className="text-[11px] text-slate-500">{item.sub}</div>
+                      <div className="text-[15px] text-slate-500">{item.sub}</div>
                     </div>
                     {saved ? (
                       <button
                         type="button"
                         onClick={() => handleDeletePack(item.key)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[15px] font-bold"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         Đã lưu
@@ -296,7 +296,7 @@ export const LabOfflineManagerModal: React.FC<LabOfflineManagerModalProps> = ({
                         type="button"
                         disabled={busyId === item.key}
                         onClick={() => handleDownloadGroup(item.group)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold hover:bg-blue-600"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[15px] font-bold hover:bg-blue-600"
                       >
                         <Download className="w-3.5 h-3.5" />
                         Lưu máy
@@ -345,7 +345,7 @@ export const LabOfflineManagerModal: React.FC<LabOfflineManagerModalProps> = ({
                       <div className="text-xs font-bold text-slate-900 truncate">
                         Unit {u.unitNumber}: {u.titleEn}
                       </div>
-                      <div className="text-[11px] text-slate-500 truncate">
+                      <div className="text-[15px] text-slate-500 truncate">
                         {u.sim3DId ? '2D + 3D + Role-Play' : '2D + Role-Play'} · {u.vocab.length} từ
                       </div>
                     </div>
@@ -353,7 +353,7 @@ export const LabOfflineManagerModal: React.FC<LabOfflineManagerModalProps> = ({
                       <button
                         type="button"
                         onClick={() => handleDeletePack(key)}
-                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold"
+                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[15px] font-bold"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         Offline
@@ -363,7 +363,7 @@ export const LabOfflineManagerModal: React.FC<LabOfflineManagerModalProps> = ({
                         type="button"
                         disabled={busyId === key}
                         onClick={() => handleDownloadUnit(u.unitId)}
-                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-bold hover:border-blue-500 hover:text-blue-700"
+                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-[15px] font-bold hover:border-blue-500 hover:text-blue-700"
                       >
                         <Download className="w-3 h-3" />
                         Tải Unit

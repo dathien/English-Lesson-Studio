@@ -138,7 +138,7 @@ export const World3DStage: React.FC<WorldStageProps> = ({
         alpha: false,
       });
     } catch {
-      setWebglError('Trình duyệt hiện không hỗ trợ WebGL 3D. Bạn có thể chuyển ngay sang chế độ 2D tương tác.');
+      setWebglError('Thiết bị hiện chưa hỗ trợ chế độ 3D. Bạn có thể chuyển ngay sang chế độ 2D tương tác.');
       return;
     }
 
@@ -439,7 +439,7 @@ export const World3DStage: React.FC<WorldStageProps> = ({
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
-      setWebglError('Ngữ cảnh đồ họa WebGL bị gián đoạn tạm thời. Bạn có thể chuyển sang chế độ 2D hoặc tải lại cảnh.');
+      setWebglError('Hiển thị 3D bị gián đoạn. Bạn có thể chuyển sang chế độ 2D hoặc tải lại khung cảnh.');
     };
     domEl.addEventListener('webglcontextlost', onContextLost);
 
@@ -729,7 +729,7 @@ export const World3DStage: React.FC<WorldStageProps> = ({
               top: `${lbl.y}px`,
               transform: 'translate(-50%, -100%)',
             }}
-            className={`absolute z-10 max-w-[190px] truncate rounded-md border px-2.5 py-1 text-left text-[13px] font-semibold shadow-md transition-colors ${
+            className={`absolute z-10 max-w-[230px] truncate rounded-md border px-2.5 py-1 text-left text-[15px] font-semibold shadow-md transition-colors ${
               lbl.isSelected
                 ? 'border-blue-600 bg-blue-600 text-white'
                 : lbl.isMissionTarget
@@ -746,7 +746,7 @@ export const World3DStage: React.FC<WorldStageProps> = ({
 
       {/* Active Drag-Drop Guidance Banner */}
       {draggingId && (
-        <div className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-lg border border-emerald-600 bg-emerald-700 px-4 py-2 text-[14px] font-semibold text-white shadow-lg">
+        <div className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-lg border border-emerald-600 bg-emerald-700 px-4 py-2 text-[15px] font-semibold text-white shadow-lg">
           <span className="inline-flex items-center gap-2">
             <Hand className="h-4 w-4" />
             Kéo vật thả vào vòng tròn màu xanh lá trên đích đến!
@@ -759,14 +759,14 @@ export const World3DStage: React.FC<WorldStageProps> = ({
         <button
           type="button"
           onClick={() => setResetCamTick((t) => t + 1)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800 shadow-sm hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[15px] font-semibold text-slate-800 shadow-sm hover:bg-slate-50"
           title="Đặt lại góc nhìn ban đầu"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           Đặt lại góc nhìn
         </button>
         {worldDef.hasDragDrop && (
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[13px] font-medium text-emerald-900 shadow-sm">
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[15px] font-medium text-emerald-900 shadow-sm">
             <Hand className="h-3.5 w-3.5 text-emerald-700" />
             Kéo thả vật 3D hoặc bấm chọn thao tác
           </span>
@@ -776,7 +776,7 @@ export const World3DStage: React.FC<WorldStageProps> = ({
       {/* Compact On-Screen Character Movement D-Pad for Walkable Worlds */}
       {worldDef.hasCharacter && (
         <div className="absolute bottom-3 right-3 z-20 flex flex-col items-center gap-1 rounded-xl border border-slate-300 bg-white/95 p-2 shadow-md">
-          <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-600">
+          <div className="flex items-center gap-1 text-[15px] font-semibold text-slate-600">
             <Move className="h-3 w-3" />
             WASD / Mũi tên
           </div>

@@ -181,7 +181,7 @@ export const ListeningWidget: React.FC<ListeningWidgetProps> = ({
   // Speak transcript segments cleanly with Play / Pause / Replay / Speed support
   const speakFromSegment = (startIdx: number, rateOverride?: number, accentOverride?: VoiceAccent) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      setSpeechNotice('Trình duyệt không hỗ trợ Web Speech API. Vui lòng tải tệp MP3/WAV hoặc tạo tệp WAV trực tuyến.');
+      setSpeechNotice('Trình duyệt hiện chưa hỗ trợ giọng đọc tự động. Vui lòng tải tệp âm thanh MP3/WAV hoặc tạo giọng đọc WAV.');
       return;
     }
     if (transcriptSegments.length === 0) {
@@ -397,7 +397,7 @@ export const ListeningWidget: React.FC<ListeningWidgetProps> = ({
     } else {
       setTtsError(
         res.error ||
-          'Không thể tạo tệp WAV trực tuyến lúc này. Bạn vẫn có thể nhấn "Nghe thử (Web Speech)" bằng giọng đọc tổng hợp trên thiết bị.',
+          'Chưa thể tạo tệp âm thanh WAV lúc này. Bạn vẫn có thể nhấn "Nghe thử nhanh" bằng giọng đọc sẵn có trên thiết bị.',
       );
     }
   };
@@ -848,7 +848,7 @@ export const ListeningWidget: React.FC<ListeningWidgetProps> = ({
                 )}
               </div>
               <p className="text-slate-500">
-                Tệp âm thanh tải lên được lưu trực tiếp cùng bài giảng trong IndexedDB để phát lại ổn định ngay cả khi ngoại tuyến.
+                Tệp âm thanh tải lên được lưu trực tiếp cùng bài giảng để phát ổn định ngay cả khi không có mạng.
               </p>
             </div>
           )}
@@ -904,12 +904,12 @@ export const ListeningWidget: React.FC<ListeningWidgetProps> = ({
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-40 whitespace-nowrap"
                 >
                   <Play className="w-3.5 h-3.5" />
-                  Nghe thử nhanh (Web Speech)
+                  Nghe thử nhanh
                 </button>
               </div>
 
               <p className="text-slate-500">
-                Nút <strong>Tạo giọng đọc (tệp WAV)</strong> tạo tệp âm thanh WAV thực tế có thời lượng chuẩn và cho phép tải xuống. Khi không có mạng, nút <strong>Nghe thử nhanh</strong> dùng giọng đọc tổng hợp trình duyệt (Web Speech API không xuất tệp MP3).
+                Nút <strong>Tạo giọng đọc (tệp WAV)</strong> tạo tệp âm thanh chuẩn và cho phép tải xuống. Khi không có mạng, nút <strong>Nghe thử nhanh</strong> phát giọng đọc sẵn có trên thiết bị.
               </p>
 
               {ttsSuccess && (

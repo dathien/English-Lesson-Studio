@@ -209,15 +209,15 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       {/* Header Row */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
         <div className="space-y-1">
-          <div className="text-xs font-bold text-[#2563EB]">
-            {tab === 'samples' ? 'Kho bài mẫu THPT 10 · 11 · 12' : 'Không gian lưu trữ cục bộ (IndexedDB)'}
+          <div className="text-[15px] font-bold text-[#2563EB]">
+            {tab === 'samples' ? 'Kho bài mẫu THPT 10 · 11 · 12' : 'Bài giảng đã lưu trên thiết bị'}
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A]">
             {tab === 'samples' ? 'Kho bài mẫu Tiếng Anh chuẩn GDPT 2018' : 'Bài giảng của tôi'}
           </h1>
           <p className="text-[15px] text-[#475569]">
             {tab === 'samples'
-              ? `${sampleLessons.length} bài mẫu tự biên soạn — gồm 9 bài Listening nghe ngay cùng Speaking, Reading, Writing, Vocabulary, Grammar và Pronunciation.`
+              ? `${sampleLessons.length} bài mẫu bám sát Chương trình GDPT 2018 — đầy đủ Listening nghe trực tiếp, Speaking, Reading, Writing, Vocabulary, Grammar và Pronunciation.`
               : `Quản lý ${savedLessons.length} bài giảng đã tạo, chỉnh sửa hoặc sao chép — luôn sẵn sàng trình chiếu ngay cả khi ngoại tuyến.`}
           </p>
         </div>
@@ -244,7 +244,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 whitespace-nowrap transition-colors"
           >
             <Upload className="w-4 h-4 text-[#0891B2]" />
-            Nhập JSON
+            Nhập dự án
           </button>
           <button
             type="button"
@@ -554,9 +554,9 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                         type="button"
                         onClick={() => exportLessonAsJson(lesson)}
                         className="font-medium hover:text-[#10B981]"
-                        title="Xuất tệp JSON dự án"
+                        title="Sao lưu tệp dự án"
                       >
-                        JSON
+                        Sao lưu
                       </button>
                     </div>
 

@@ -72,7 +72,7 @@ export async function ocrImagesWithAI(
     return {
       ok: false,
       unavailable: true,
-      error: 'Không thể kết nối đến máy chủ phân tích AI. Vui lòng kiểm tra kết nối mạng.',
+      error: 'Không thể kết nối tính năng phân tích trực tuyến. Vui lòng kiểm tra kết nối mạng.',
     };
   }
 }
@@ -86,7 +86,7 @@ export async function refineDocumentWithAI(
     return {
       ok: false,
       unavailable: true,
-      error: 'Đang ở chế độ ngoại tuyến. Hệ thống sử dụng bộ phân tích cấu trúc cục bộ.',
+      error: 'Đang ở chế độ ngoại tuyến. Hệ thống tự động phân tích cấu trúc bài tập trên thiết bị.',
     };
   }
   try {
@@ -100,7 +100,7 @@ export async function refineDocumentWithAI(
     return {
       ok: false,
       unavailable: true,
-      error: 'Không thể kết nối dịch vụ AI. Bộ phân tích cục bộ vẫn hoạt động bình thường.',
+      error: 'Không thể kết nối hỗ trợ trực tuyến. Hệ thống vẫn phân tích nội dung bài học bình thường.',
     };
   }
 }
@@ -151,7 +151,7 @@ export async function generateListeningQuestionsAI(params: {
     return {
       ok: false,
       unavailable: true,
-      error: 'Không thể kết nối dịch vụ AI để tạo câu hỏi.',
+      error: 'Hiện chưa thể tạo câu hỏi tự động. Vui lòng thử lại hoặc nhập câu hỏi thủ công.',
     };
   }
 }
@@ -179,7 +179,7 @@ export async function requestWritingFeedbackAI(params: {
     return {
       ok: false,
       unavailable: true,
-      error: 'Không thể kết nối máy chủ nhận xét AI.',
+      error: 'Hiện chưa thể kết nối tính năng gợi ý nhận xét bài viết. Vui lòng thử lại sau.',
     };
   }
 }
@@ -192,7 +192,7 @@ export async function generateSpeechTTS(params: {
     return {
       ok: false,
       unavailable: true,
-      error: 'Thiết bị đang ngoại tuyến. Không thể tạo tệp WAV trực tuyến; hệ thống sẽ dùng giọng đọc tổng hợp sẵn có trên trình duyệt.',
+      error: 'Thiết bị đang ngoại tuyến. Không thể tạo tệp âm thanh trực tuyến; hệ thống sẽ dùng giọng đọc sẵn có trên thiết bị.',
     };
   }
   try {
@@ -206,7 +206,7 @@ export async function generateSpeechTTS(params: {
     return {
       ok: false,
       unavailable: true,
-      error: 'Không thể kết nối máy chủ tạo giọng đọc. Bạn có thể nghe trực tiếp bằng giọng đọc tổng hợp trình duyệt.',
+      error: 'Hiện chưa thể tạo tệp giọng đọc trực tuyến. Bạn có thể nghe trực tiếp bằng giọng đọc sẵn có trên thiết bị.',
     };
   }
 }
@@ -253,7 +253,7 @@ export async function generateExamItemsAI(params: {
     return {
       ok: false,
       unavailable: true,
-      error: 'Không thể kết nối dịch vụ AI. Hệ thống vẫn hoạt động đầy đủ ở chế độ ngoại tuyến.',
+      error: 'Hiện chưa thể kết nối tính năng gợi ý câu hỏi trực tuyến. Bạn vẫn có thể sử dụng Ngân hàng câu hỏi hoặc soạn thủ công.',
     };
   }
 }

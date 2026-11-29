@@ -297,7 +297,7 @@ export const Simulation2DCanvas: React.FC<Simulation2DCanvasProps> = ({
                     }}
                     className="w-full accent-blue-600"
                   />
-                  <div className="flex justify-between text-[11px] font-semibold text-slate-600 mt-1">
+                  <div className="flex justify-between text-[15px] font-semibold text-slate-600 mt-1">
                     <span>{scene.sliderConfig.leftLabel}</span>
                     <span>{scene.sliderConfig.rightLabel}</span>
                   </div>
@@ -395,7 +395,7 @@ export const Simulation2DCanvas: React.FC<Simulation2DCanvasProps> = ({
                   <div className="text-xs font-extrabold leading-tight" style={{color: zone.accentHex || '#1d4ed8'}}>
                     {zone.labelEn}
                   </div>
-                  <div className={`text-[11px] mt-0.5 ${isDarkTheme ? 'text-slate-300' : 'text-slate-600'}`}>
+                  <div className={`text-[15px] mt-0.5 ${isDarkTheme ? 'text-slate-300' : 'text-slate-600'}`}>
                     {zone.labelVi}
                   </div>
                   {assignedHere.length > 0 && (
@@ -403,7 +403,7 @@ export const Simulation2DCanvas: React.FC<Simulation2DCanvasProps> = ({
                       {assignedHere.map((item) => (
                         <span
                           key={item.id}
-                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold"
+                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[15px] font-bold"
                         >
                           <CheckCircle2 className="w-2.5 h-2.5" />
                           {getDisplay(item).labelEn}
@@ -456,14 +456,14 @@ export const Simulation2DCanvas: React.FC<Simulation2DCanvasProps> = ({
                   <Volume2 className="w-3 h-3 shrink-0 opacity-75" />
                 </div>
                 <div
-                  className={`text-[11px] leading-tight mt-0.5 truncate ${
+                  className={`text-[15px] leading-tight mt-0.5 truncate ${
                     isSelected ? 'text-blue-100' : isDarkTheme ? 'text-slate-300' : 'text-slate-500'
                   }`}
                 >
                   {disp.labelVi}
                 </div>
                 {orderNum > 0 && (
-                  <span className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-emerald-600 text-white text-[11px] font-bold flex items-center justify-center shadow">
+                  <span className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-emerald-600 text-white text-[15px] font-bold flex items-center justify-center shadow">
                     {orderNum}
                   </span>
                 )}
@@ -471,12 +471,12 @@ export const Simulation2DCanvas: React.FC<Simulation2DCanvasProps> = ({
                   (scene.mechanic === 'timeline_order' ||
                     scene.mechanic === 'food_chain' ||
                     scene.mechanic === 'workflow_nodes') && (
-                    <span className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold flex items-center justify-center">
+                    <span className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-slate-200 text-slate-600 text-[15px] font-bold flex items-center justify-center">
                       ?
                     </span>
                   )}
                 {scene.mechanic === 'music_stage' && (
-                  <span className="absolute -top-2 -right-2 px-1.5 py-0.5 rounded bg-cyan-500 text-white text-[9px] font-bold">
+                  <span className="absolute -top-2 -right-2 px-1.5 py-0.5 rounded bg-cyan-500 text-white text-[15px] font-bold">
                     #{idx + 1}
                   </span>
                 )}

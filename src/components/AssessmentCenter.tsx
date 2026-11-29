@@ -177,7 +177,7 @@ export const AssessmentCenter: React.FC<AssessmentCenterProps> = ({
       skill: skillFilter === 'all' ? 'review' : skillFilter,
       topic: topicQuery || 'Đề kiểm tra tổng hợp',
       description: `Đề kiểm tra gồm ${activeQuestions?.length || 0} câu hỏi · Thời gian ${durationMin} phút.`,
-      curriculumNote: `Ngân hàng câu hỏi English Slide Studio · Lớp ${grade}`,
+      curriculumNote: `Ngân hàng câu hỏi English Lesson Studio · Lớp ${grade}`,
       createdAt: now,
       updatedAt: now,
       themeId: 'light_classroom',

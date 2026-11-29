@@ -146,7 +146,7 @@ export const InsertToLessonModal: React.FC<InsertToLessonModalProps> = ({
             </div>
             <div>
               <h3 className="text-[17px] font-bold text-slate-900">Chèn mô phỏng vào Bài giảng</h3>
-              <p className="text-[13px] text-slate-600">{simulationRef.titleEn}</p>
+              <p className="text-[15px] text-slate-600">{simulationRef.titleEn}</p>
             </div>
           </div>
           <button
@@ -159,7 +159,7 @@ export const InsertToLessonModal: React.FC<InsertToLessonModalProps> = ({
         </div>
 
         <div className="space-y-4 p-6">
-          <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-3.5 text-[14px] text-blue-950">
+          <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-3.5 text-[15px] text-blue-950">
             <span className="font-semibold">Slide sẽ chạy trực tiếp khi trình chiếu:</span> Giáo viên có thể mở trong{' '}
             <strong>Bài của tôi</strong> → <strong>Trình chiếu</strong> để tương tác 2D/3D ngay trên máy chiếu hoặc tivi lớp học.
           </div>
@@ -225,7 +225,7 @@ export const InsertToLessonModal: React.FC<InsertToLessonModalProps> = ({
                         <div className="truncate text-[15px] font-semibold text-slate-900">
                           {lesson.title}
                         </div>
-                        <div className="text-[13px] text-slate-500">
+                        <div className="text-[15px] text-slate-500">
                           Lớp {lesson.grade} · {lesson.slides.length} slide
                         </div>
                       </div>
@@ -237,7 +237,7 @@ export const InsertToLessonModal: React.FC<InsertToLessonModalProps> = ({
           )}
 
           {savedBanner && (
-            <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[14px] font-semibold text-emerald-900">
+            <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[15px] font-semibold text-emerald-900">
               <Check className="h-5 w-5 shrink-0 text-emerald-600" />
               <span>{savedBanner}</span>
             </div>

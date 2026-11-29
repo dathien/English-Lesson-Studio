@@ -151,7 +151,7 @@ export const RolePlayEngine: React.FC<RolePlayEngineProps> = ({
         {/* Header */}
         <div className="px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wide text-blue-100">
+            <div className="text-[15px] font-bold uppercase tracking-wide text-blue-100">
               {scenario.id} · Nhập vai giao tiếp phân nhánh
             </div>
             <h3 className="text-base font-extrabold">{scenario.titleEn}</h3>
@@ -196,7 +196,7 @@ export const RolePlayEngine: React.FC<RolePlayEngineProps> = ({
               >
                 <div className="flex items-center justify-between gap-3 mb-1">
                   <span
-                    className={`text-[11px] font-bold ${
+                    className={`text-[15px] font-bold ${
                       turn.speaker === 'student' ? 'text-blue-100' : 'text-indigo-700'
                     }`}
                   >
@@ -262,7 +262,7 @@ export const RolePlayEngine: React.FC<RolePlayEngineProps> = ({
                   Chọn câu trả lời phù hợp với vai của bạn ({scenario.studentRoleVi}):
                 </span>
                 {currentNode?.branchTag && (
-                  <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[11px]">
+                  <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[15px]">
                     Nhánh: {currentNode.branchTag}
                   </span>
                 )}
@@ -281,7 +281,7 @@ export const RolePlayEngine: React.FC<RolePlayEngineProps> = ({
                         {ch.textEn}
                       </div>
                     </div>
-                    <span className="shrink-0 px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">
+                    <span className="shrink-0 px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[15px] font-bold">
                       {ch.registerTag}
                     </span>
                   </button>
@@ -311,7 +311,7 @@ export const RolePlayEngine: React.FC<RolePlayEngineProps> = ({
             <button
               type="button"
               onClick={() => setShowHints((v) => !v)}
-              className="text-[11px] font-bold text-blue-600 hover:underline"
+              className="text-[15px] font-bold text-blue-600 hover:underline"
             >
               {showHints ? 'Ẩn' : 'Hiện'}
             </button>
@@ -341,8 +341,8 @@ export const RolePlayEngine: React.FC<RolePlayEngineProps> = ({
 
         {/* Local Voice Practice */}
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5">
-          <div className="text-xs font-extrabold text-slate-900">Tự luyện nói & nghe lại (Micro cục bộ)</div>
-          <p className="text-[11px] text-slate-600">
+          <div className="text-xs font-extrabold text-slate-900">Tự luyện nói & nghe lại</div>
+          <p className="text-[15px] text-slate-600">
             Đọc to câu trả lời bạn chọn trước khi bấm gửi để rèn phản xạ giao tiếp tự nhiên.
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -373,7 +373,7 @@ export const RolePlayEngine: React.FC<RolePlayEngineProps> = ({
             )}
           </div>
           {recordedUrl && <audio controls src={recordedUrl} className="w-full h-9" />}
-          {micError && <p className="text-[11px] text-rose-600">{micError}</p>}
+          {micError && <p className="text-[15px] text-rose-600">{micError}</p>}
         </div>
       </div>
     </div>

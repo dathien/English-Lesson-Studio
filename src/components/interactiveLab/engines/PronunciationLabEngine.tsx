@@ -292,7 +292,7 @@ const VocalTract3DView: React.FC<{
   if (fallback) {
     return (
       <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-        Thiết bị hiện không hỗ trợ WebGL 3D. Vui lòng sử dụng chế độ Mặt cắt 2D ngay bên cạnh.
+        Thiết bị hiện chưa hỗ trợ chế độ 3D. Vui lòng sử dụng chế độ Mặt cắt 2D ngay bên cạnh.
       </div>
     );
   }
@@ -300,7 +300,7 @@ const VocalTract3DView: React.FC<{
   return (
     <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
       <div ref={hostRef} className="w-full h-[290px]" />
-      <div className="absolute bottom-2 left-2 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 shadow-sm">
+      <div className="absolute bottom-2 left-2 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[15px] font-semibold text-slate-600 shadow-sm">
         Kéo chuột để xoay mô hình khoang phát âm 3D · Cuộn để phóng to
       </div>
     </div>
@@ -489,7 +489,7 @@ export const PronunciationLabEngine: React.FC<PronunciationLabEngineProps> = ({
                 }`}
               >
                 <div className="font-ipa text-base font-bold leading-none">{p.phoneme}</div>
-                <div className={`text-[10px] mt-1 ${idx === selectedIdx ? 'text-blue-100' : 'text-slate-500'}`}>
+                <div className={`text-[15px] mt-1 ${idx === selectedIdx ? 'text-blue-100' : 'text-slate-500'}`}>
                   {p.voiced ? 'Hữu thanh (Rung)' : 'Vô thanh'}
                 </div>
               </button>
@@ -546,7 +546,7 @@ export const PronunciationLabEngine: React.FC<PronunciationLabEngineProps> = ({
                       <div className="text-xs font-bold text-slate-800">{activePose.nameVi}</div>
                     </div>
                     <span
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${
+                      className={`px-2.5 py-1 rounded-lg text-[15px] font-bold ${
                         activePose.voiced
                           ? 'bg-amber-100 text-amber-900'
                           : 'bg-cyan-100 text-cyan-900'
@@ -578,7 +578,7 @@ export const PronunciationLabEngine: React.FC<PronunciationLabEngineProps> = ({
                           <div className="font-ipa text-xs text-blue-700">
                             {accent === 'en-US' && sw.ipaUs ? sw.ipaUs : sw.ipaUk}
                           </div>
-                          <div className="text-[11px] text-slate-500">{sw.meaningVi}</div>
+                          <div className="text-[15px] text-slate-500">{sw.meaningVi}</div>
                         </div>
                         <Volume2 className="w-4 h-4 text-blue-600 shrink-0" />
                       </button>
@@ -612,7 +612,7 @@ export const PronunciationLabEngine: React.FC<PronunciationLabEngineProps> = ({
                       }`}
                     >
                       {isRecording ? <Square className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5 text-rose-600" />}
-                      {isRecording ? 'Dừng ghi âm' : 'Ghi âm giọng đọc (cục bộ)'}
+                      {isRecording ? 'Dừng ghi âm' : 'Ghi âm giọng đọc'}
                     </button>
                     {recordedUrl && (
                       <div className="flex items-center gap-2">
@@ -624,16 +624,16 @@ export const PronunciationLabEngine: React.FC<PronunciationLabEngineProps> = ({
                             setRecordedUrl(null);
                           }}
                           className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50"
-                          title="Xóa bản ghi cục bộ"
+                          title="Xóa bản ghi âm"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     )}
                   </div>
-                  {micError && <p className="text-[11px] text-rose-600">{micError}</p>}
-                  <p className="text-[10px] text-slate-500">
-                    Bản ghi âm chỉ lưu tạm trên thiết bị của bạn để tự nghe lại và so sánh với giọng mẫu (không gửi ra máy chủ, không chấm điểm AI giả lập).
+                  {micError && <p className="text-[15px] text-rose-600">{micError}</p>}
+                  <p className="text-[15px] text-slate-500">
+                    Bản ghi âm được lưu trên thiết bị để học sinh tự nghe lại và so sánh với giọng mẫu.
                   </p>
                 </div>
               </div>
@@ -653,7 +653,7 @@ export const PronunciationLabEngine: React.FC<PronunciationLabEngineProps> = ({
               <div key={mp.id} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-ipa text-sm font-extrabold text-blue-700">{mp.pairLabel}</span>
-                  <span className="text-[11px] text-slate-500">{mp.differenceVi}</span>
+                  <span className="text-[15px] text-slate-500">{mp.differenceVi}</span>
                 </div>
                 <div className="space-y-1.5">
                   {mp.pairs.map((pair, idx) => (
@@ -669,7 +669,7 @@ export const PronunciationLabEngine: React.FC<PronunciationLabEngineProps> = ({
                         <Volume2 className="w-3.5 h-3.5 text-blue-600" />
                         {pair.leftWord} <span className="font-ipa font-normal text-slate-500">{pair.leftIpa}</span>
                       </button>
-                      <span className="text-[10px] text-slate-400">vs</span>
+                      <span className="text-[15px] text-slate-400">vs</span>
                       <button
                         type="button"
                         onClick={() => speakLabText(pair.rightWord, accent, slowMotion ? 0.7 : 0.92)}
@@ -731,7 +731,7 @@ export const PronunciationLabEngine: React.FC<PronunciationLabEngineProps> = ({
                     </div>
                   ))}
                 </div>
-                <p className="text-[11px] text-slate-600">{item.ruleVi}</p>
+                <p className="text-[15px] text-slate-600">{item.ruleVi}</p>
               </div>
             ))}
           </div>
@@ -779,7 +779,7 @@ export const PronunciationLabEngine: React.FC<PronunciationLabEngineProps> = ({
                       return <circle key={i} cx={x} cy={y} r="4" fill="#1d4ed8" />;
                     })}
                   </svg>
-                  <p className="text-[11px] text-slate-600">{item.meaningVi}</p>
+                  <p className="text-[15px] text-slate-600">{item.meaningVi}</p>
                 </div>
               );
             })}

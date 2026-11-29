@@ -140,7 +140,7 @@ export const VisualVocabDrawer: React.FC<VisualVocabDrawerProps> = ({
                     <div>
                       <div className="flex items-center gap-2">
                         <h4 className="text-base font-extrabold text-slate-900">{item.word}</h4>
-                        <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                        <span className="text-[15px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
                           {item.partOfSpeech}
                         </span>
                       </div>
@@ -159,17 +159,17 @@ export const VisualVocabDrawer: React.FC<VisualVocabDrawerProps> = ({
                   </div>
                   <p className="text-sm font-bold text-emerald-700 mt-1.5">{item.meaningVi}</p>
                   <p className="text-xs text-slate-600 mt-1 italic">“{item.example}”</p>
-                  <p className="text-[11px] text-slate-500 mt-1">{item.contextNote}</p>
+                  <p className="text-[15px] text-slate-500 mt-1">{item.contextNote}</p>
                 </div>
 
                 <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${prov.badgeClass}`}>
+                  <span className={`text-[15px] font-bold px-2 py-0.5 rounded border ${prov.badgeClass}`}>
                     {prov.shortLabel}
                   </span>
                   <button
                     type="button"
                     onClick={() => speakLabText(item.example, accent)}
-                    className="text-[11px] font-bold text-blue-600 hover:underline"
+                    className="text-[15px] font-bold text-blue-600 hover:underline"
                   >
                     Nghe câu ví dụ
                   </button>

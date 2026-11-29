@@ -456,23 +456,23 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
             <button
               type="button"
               onClick={onBack}
-              className="mt-0.5 inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-[14px] font-semibold text-slate-700 hover:bg-slate-50"
+              className="mt-0.5 inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-[15px] font-semibold text-slate-700 hover:bg-slate-50"
             >
               <ArrowLeft className="h-4 w-4" />
               Danh mục
             </button>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-md bg-blue-100 px-2.5 py-0.5 text-[13px] font-bold text-blue-800">
+                <span className="rounded-md bg-blue-100 px-2.5 py-0.5 text-[15px] font-bold text-blue-800">
                   Lớp {bundle.grade} · Unit {bundle.unitNumber}
                 </span>
                 {world3D && (
-                  <span className="rounded-md bg-emerald-100 px-2.5 py-0.5 text-[13px] font-bold text-emerald-800">
+                  <span className="rounded-md bg-emerald-100 px-2.5 py-0.5 text-[15px] font-bold text-emerald-800">
                     Không gian 3D & 2D
                   </span>
                 )}
                 {learningMode === 'challenge' && (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2.5 py-0.5 text-[13px] font-bold text-amber-900">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2.5 py-0.5 text-[15px] font-bold text-amber-900">
                     <Clock className="h-3.5 w-3.5" />
                     {formatTimer(challengeSec)}
                   </span>
@@ -491,7 +491,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
             {world3D && (
               <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2">
                 <div>
-                  <div className="text-[12px] font-semibold text-slate-500">Tiến độ nhiệm vụ</div>
+                  <div className="text-[15px] font-semibold text-slate-500">Tiến độ nhiệm vụ</div>
                   <div className="flex items-center gap-2">
                     <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-200">
                       <div
@@ -499,14 +499,14 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                         style={{width: `${missionPct}%`}}
                       />
                     </div>
-                    <span className="text-[14px] font-bold text-slate-900">
+                    <span className="text-[15px] font-bold text-slate-900">
                       {completedMissionIds.length}/{totalMissions}
                     </span>
                   </div>
                 </div>
                 <div className="h-7 w-px bg-slate-200" />
                 <div>
-                  <div className="text-[12px] font-semibold text-slate-500">Điểm</div>
+                  <div className="text-[15px] font-semibold text-slate-500">Điểm</div>
                   <div className="flex items-center gap-1 text-[15px] font-bold text-blue-700">
                     <Award className="h-4 w-4" />
                     {score}
@@ -518,7 +518,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
             <button
               type="button"
               onClick={handleToggleFavorite}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[14px] font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[15px] font-semibold transition-colors ${
                 isFavorite
                   ? 'border-amber-300 bg-amber-50 text-amber-800'
                   : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
@@ -532,7 +532,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
             <button
               type="button"
               onClick={() => setInsertOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-[14px] font-semibold text-white hover:bg-blue-700"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-[15px] font-semibold text-white hover:bg-blue-700"
             >
               <Layers className="h-4 w-4" />
               Chèn vào bài giảng
@@ -541,7 +541,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
             <button
               type="button"
               onClick={() => setIsFullscreen((f) => !f)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-[14px] font-semibold text-slate-800 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-[15px] font-semibold text-slate-800 hover:bg-slate-50"
             >
               {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
               {isFullscreen ? 'Thu gọn' : 'Toàn màn hình'}
@@ -565,7 +565,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                   <button
                     type="button"
                     onClick={() => setViewMode('3d')}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[14px] font-semibold transition-colors ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[15px] font-semibold transition-colors ${
                       viewMode === '3d'
                         ? 'bg-blue-600 text-white shadow-sm'
                         : 'text-slate-700 hover:text-slate-900'
@@ -577,7 +577,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                   <button
                     type="button"
                     onClick={() => setViewMode('2d')}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[14px] font-semibold transition-colors ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[15px] font-semibold transition-colors ${
                       viewMode === '2d'
                         ? 'bg-blue-600 text-white shadow-sm'
                         : 'text-slate-700 hover:text-slate-900'
@@ -602,7 +602,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                       key={mId}
                       type="button"
                       onClick={() => setLearningMode(mId)}
-                      className={`rounded-lg px-3 py-1.5 text-[14px] font-semibold transition-colors ${
+                      className={`rounded-lg px-3 py-1.5 text-[15px] font-semibold transition-colors ${
                         learningMode === mId
                           ? 'bg-white text-blue-700 shadow-sm'
                           : 'text-slate-600 hover:text-slate-900'
@@ -623,7 +623,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                     aria-label="Chọn góc nhìn Camera 3D"
                     value={cameraMode}
                     onChange={(e) => setCameraMode(e.target.value as CameraViewMode)}
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[14px] font-semibold text-slate-800 focus:border-blue-500 focus:outline-none"
+                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[15px] font-semibold text-slate-800 focus:border-blue-500 focus:outline-none"
                   >
                     <option value="overview">Góc nhìn: Toàn cảnh</option>
                     <option value="closeup">Góc nhìn: Cận cảnh</option>
@@ -635,7 +635,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                     aria-label="Chất lượng đồ họa 3D"
                     value={quality}
                     onChange={(e) => setQuality(e.target.value as GraphicsQuality)}
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[14px] font-semibold text-slate-800 focus:border-blue-500 focus:outline-none"
+                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[15px] font-semibold text-slate-800 focus:border-blue-500 focus:outline-none"
                   >
                     <option value="eco">Đồ họa: Tiết kiệm</option>
                     <option value="standard">Đồ họa: Tiêu chuẩn</option>
@@ -645,7 +645,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                   <button
                     type="button"
                     onClick={() => setPaused((p) => !p)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[14px] font-semibold text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[15px] font-semibold text-slate-700 hover:bg-slate-50"
                   >
                     {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
                     {paused ? 'Tiếp tục' : 'Tạm dừng'}
@@ -654,7 +654,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                   <button
                     type="button"
                     onClick={() => setShowLabels((s) => !s)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[14px] font-semibold text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[15px] font-semibold text-slate-700 hover:bg-slate-50"
                   >
                     {showLabels ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                     Nhãn
@@ -665,7 +665,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
               <button
                 type="button"
                 onClick={() => setAccent((a) => (a === 'en-GB' ? 'en-US' : 'en-GB'))}
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[14px] font-bold text-blue-700 hover:bg-blue-50"
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[15px] font-bold text-blue-700 hover:bg-blue-50"
                 title="Đổi giọng đọc Anh–Anh / Anh–Mỹ"
               >
                 {accent === 'en-GB' ? 'UK' : 'US'}
@@ -683,7 +683,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
               <button
                 type="button"
                 onClick={handleResetSimulation}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[14px] font-semibold text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[15px] font-semibold text-slate-700 hover:bg-slate-50"
               >
                 <RotateCcw className="h-4 w-4" />
                 Làm lại
@@ -730,7 +730,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
 
           {/* Honest Educational Note for Illustrative Metrics / Rule-based Simulation */}
           {viewMode === '3d' && world3D?.scientificDisclaimerVi && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-[14px] leading-relaxed text-sky-950">
+            <div className="flex items-start gap-2.5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-[15px] leading-relaxed text-sky-950">
               <Info className="mt-0.5 h-5 w-5 shrink-0 text-sky-700" />
               <span>{world3D.scientificDisclaimerVi}</span>
             </div>
@@ -743,7 +743,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
           {viewMode === '3d' && world3D && activeMission && (
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[14px] font-bold uppercase tracking-wide text-blue-700">
+                <span className="text-[15px] font-bold uppercase tracking-wide text-blue-700">
                   Nhiệm vụ {missionIdx + 1} / {world3D.missions.length}
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -757,7 +757,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                           setMissionIdx(idx);
                           setShowHint(false);
                         }}
-                        className={`flex h-8 w-8 items-center justify-center rounded-lg text-[14px] font-bold transition-colors ${
+                        className={`flex h-8 w-8 items-center justify-center rounded-lg text-[15px] font-bold transition-colors ${
                           idx === missionIdx
                             ? 'bg-blue-600 text-white'
                             : done
@@ -781,7 +781,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
               </p>
 
               {showTranslation && (
-                <p className="mt-1.5 rounded-lg bg-slate-50 px-3 py-2 text-[14px] leading-relaxed text-slate-700">
+                <p className="mt-1.5 rounded-lg bg-slate-50 px-3 py-2 text-[15px] leading-relaxed text-slate-700">
                   {activeMission.commandVi}
                 </p>
               )}
@@ -791,7 +791,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                 <button
                   type="button"
                   onClick={() => worldAudio.speakEnglish(activeMission.commandEn, accent)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[14px] font-semibold text-blue-800 hover:bg-blue-100"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[15px] font-semibold text-blue-800 hover:bg-blue-100"
                 >
                   <Volume2 className="h-4 w-4" />
                   Nghe yêu cầu
@@ -799,7 +799,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                 <button
                   type="button"
                   onClick={() => setShowTranslation((t) => !t)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[14px] font-semibold text-slate-700 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[15px] font-semibold text-slate-700 hover:bg-slate-50"
                 >
                   <Languages className="h-4 w-4" />
                   {showTranslation ? 'Ẩn dịch' : 'Hiện dịch'}
@@ -807,7 +807,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                 <button
                   type="button"
                   onClick={() => setShowHint((h) => !h)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-[14px] font-semibold text-amber-900 hover:bg-amber-100"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-[15px] font-semibold text-amber-900 hover:bg-amber-100"
                 >
                   <HelpCircle className="h-4 w-4" />
                   Gợi ý
@@ -815,7 +815,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
               </div>
 
               {showHint && (
-                <div className="mt-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[14px] text-amber-950">
+                <div className="mt-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[15px] text-amber-950">
                   <strong>Gợi ý:</strong> {activeMission.hintVi}
                 </div>
               )}
@@ -823,7 +823,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
               {/* Ordered Step Verification Checklist */}
               {activeMissionEval && (
                 <div className="mt-3.5 space-y-1.5 border-t border-slate-100 pt-3">
-                  <div className="text-[13px] font-semibold text-slate-500">
+                  <div className="text-[15px] font-semibold text-slate-500">
                     {activeMission.ordered
                       ? 'Trình tự thao tác bắt buộc:'
                       : 'Các hạng mục cần hoàn thành:'}
@@ -833,7 +833,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                     return (
                       <div
                         key={`${step.actionId}-${sIdx}`}
-                        className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[14px] ${
+                        className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[15px] ${
                           done
                             ? 'bg-emerald-50 font-semibold text-emerald-900'
                             : 'bg-slate-50 text-slate-700'
@@ -861,13 +861,13 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="text-[13px] font-semibold uppercase tracking-wide text-slate-500">
+                  <div className="text-[15px] font-semibold uppercase tracking-wide text-slate-500">
                     Đối tượng đang chọn
                   </div>
                   <h3 className="text-[17px] font-bold text-slate-900">
                     {selectedObjectMeta.labelEn}
                   </h3>
-                  <div className="text-[14px] text-slate-600">
+                  <div className="text-[15px] text-slate-600">
                     {selectedObjectMeta.labelVi}{' '}
                     <span className="font-mono text-blue-700">{selectedObjectMeta.ipa}</span>
                   </div>
@@ -882,7 +882,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                 </button>
               </div>
 
-              <p className="mt-2 text-[14px] leading-relaxed text-slate-700">
+              <p className="mt-2 text-[15px] leading-relaxed text-slate-700">
                 {showTranslation
                   ? selectedObjectMeta.descriptionVi
                   : selectedObjectMeta.descriptionEn}
@@ -895,7 +895,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                     key={o.id}
                     type="button"
                     onClick={() => setSelectedObjectId(o.id)}
-                    className={`rounded-md px-2.5 py-1 text-[13px] font-semibold transition-colors ${
+                    className={`rounded-md px-2.5 py-1 text-[15px] font-semibold transition-colors ${
                       o.id === selectedObjectMeta.id
                         ? 'bg-slate-900 text-white'
                         : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
@@ -920,7 +920,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                     <span>
                       {act.labelEn}
                       {showTranslation && (
-                        <span className="block text-[13px] font-normal text-blue-100">
+                        <span className="block text-[15px] font-normal text-blue-100">
                           {act.labelVi}
                         </span>
                       )}
@@ -933,7 +933,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
               {/* Extra 4-DOF Joint Sliders for Grade 12 Unit 6 Robotics Lab */}
               {world3D.hasRobotControls && (
                 <div className="mt-4 space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  <div className="flex items-center gap-1.5 text-[14px] font-bold text-slate-800">
+                  <div className="flex items-center gap-1.5 text-[15px] font-bold text-slate-800">
                     <Sliders className="h-4 w-4 text-blue-700" />
                     Điều khiển góc khớp Robot thủ công (4-DOF)
                   </div>
@@ -942,7 +942,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                     {key: 'shoulderDeg', label: 'Khớp vai (Shoulder)', min: -75, max: 15},
                     {key: 'elbowDeg', label: 'Khuỷu tay (Elbow)', min: -115, max: -20},
                   ].map((j) => (
-                    <div key={j.key} className="text-[13px]">
+                    <div key={j.key} className="text-[15px]">
                       <div className="flex justify-between font-semibold text-slate-700">
                         <span>{j.label}</span>
                         <span>{worldState.values[j.key] ?? 0}°</span>
@@ -969,7 +969,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
               {/* Instant Action Feedback */}
               {lastFeedback && (
                 <div
-                  className={`mt-3 rounded-xl border px-3.5 py-2.5 text-[14px] leading-relaxed ${
+                  className={`mt-3 rounded-xl border px-3.5 py-2.5 text-[15px] leading-relaxed ${
                     lastFeedback.tone === 'ok'
                       ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
                       : 'border-amber-300 bg-amber-50 text-amber-950'
@@ -977,7 +977,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                 >
                   <div className="font-semibold">{lastFeedback.en}</div>
                   {showTranslation && lastFeedback.vi && (
-                    <div className="mt-0.5 text-[13px] opacity-90">{lastFeedback.vi}</div>
+                    <div className="mt-0.5 text-[15px] opacity-90">{lastFeedback.vi}</div>
                   )}
                 </div>
               )}
@@ -992,7 +992,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                   Trạng thái & Chỉ số trực quan
                 </h3>
                 {metrics.some((m) => m.illustrative) && (
-                  <span className="rounded bg-sky-100 px-2 py-0.5 text-[12px] font-semibold text-sky-800">
+                  <span className="rounded bg-sky-100 px-2 py-0.5 text-[15px] font-semibold text-sky-800">
                     Minh họa
                   </span>
                 )}
@@ -1000,7 +1000,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
               <div className="space-y-3">
                 {metrics.map((m) => (
                   <div key={m.id}>
-                    <div className="flex items-center justify-between text-[14px]">
+                    <div className="flex items-center justify-between text-[15px]">
                       <span className="font-medium text-slate-700">{m.labelVi}</span>
                       <span className="font-bold text-slate-900">{m.value}</span>
                     </div>
@@ -1115,7 +1115,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                         <h3 className="text-[17px] font-bold text-slate-900">
                           {bundle.fourSkills.listening.title}
                         </h3>
-                        <p className="text-[14px] text-slate-600">
+                        <p className="text-[15px] text-slate-600">
                           {bundle.fourSkills.listening.contextVi} ({accent === 'en-GB' ? 'Anh–Anh' : 'Anh–Mỹ'})
                         </p>
                       </div>
@@ -1133,11 +1133,11 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                         <button
                           type="button"
                           onClick={() => setShowTranscript((s) => !s)}
-                          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-[14px] font-semibold text-slate-700 hover:bg-slate-50"
+                          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-[15px] font-semibold text-slate-700 hover:bg-slate-50"
                         >
                           {showTranscript ? 'Ẩn Transcript' : 'Hiện Transcript'}
                         </button>
-                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-[14px] font-semibold text-slate-700 hover:bg-slate-50">
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-[15px] font-semibold text-slate-700 hover:bg-slate-50">
                           <FileAudio className="h-4 w-4" />
                           Tải MP3/WAV
                           <input
@@ -1194,7 +1194,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                             </div>
                             {listeningChecked && (
                               <div
-                                className={`mt-2.5 flex items-start gap-2 rounded-lg p-2.5 text-[14px] ${
+                                className={`mt-2.5 flex items-start gap-2 rounded-lg p-2.5 text-[15px] ${
                                   isRight
                                     ? 'bg-emerald-50 text-emerald-900'
                                     : 'bg-rose-50 text-rose-900'
@@ -1279,7 +1279,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                           <button
                             type="button"
                             onClick={() => setRecordedAudioUrl(null)}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-[14px] font-semibold text-slate-700 hover:bg-slate-50"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-[15px] font-semibold text-slate-700 hover:bg-slate-50"
                           >
                             <Trash2 className="h-4 w-4" />
                             Xóa bản ghi
@@ -1287,7 +1287,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                         )}
                       </div>
                       {micError && (
-                        <p className="mt-2 text-[14px] font-medium text-rose-700">{micError}</p>
+                        <p className="mt-2 text-[15px] font-medium text-rose-700">{micError}</p>
                       )}
                       {recordedAudioUrl && (
                         <div className="mt-3">
@@ -1311,7 +1311,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                           onClick={() =>
                             speakLabText(bundle.fourSkills.reading.paragraphs.join(' '), {accent})
                           }
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-[14px] font-semibold text-blue-700 hover:bg-blue-50"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-[15px] font-semibold text-blue-700 hover:bg-blue-50"
                         >
                           <Volume2 className="h-4 w-4" />
                           Nghe đọc đoạn văn
@@ -1354,7 +1354,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                             </div>
                             {readingChecked && (
                               <div
-                                className={`mt-2.5 rounded-lg p-2.5 text-[14px] ${
+                                className={`mt-2.5 rounded-lg p-2.5 text-[15px] ${
                                   isRight
                                     ? 'bg-emerald-50 text-emerald-900'
                                     : 'bg-rose-50 text-rose-900'
@@ -1385,7 +1385,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                         {activeMission?.writingPromptEn || bundle.fourSkills.writing.promptEn}
                       </h3>
                       <p className="mt-1 text-slate-600">{bundle.fourSkills.writing.promptVi}</p>
-                      <div className="mt-2.5 text-[14px] text-slate-700">
+                      <div className="mt-2.5 text-[15px] text-slate-700">
                         <strong>Gợi ý dàn ý:</strong>{' '}
                         {bundle.fourSkills.writing.outlineHints.join(' · ')}
                       </div>
@@ -1398,13 +1398,13 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                     />
 
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <span className="text-[14px] font-semibold text-slate-600">
+                      <span className="text-[15px] font-semibold text-slate-600">
                         Số từ hiện tại: {wordCount} từ (mục tiêu:{' '}
                         {bundle.fourSkills.writing.minWords}–{bundle.fourSkills.writing.maxWords} từ)
                       </span>
                       <div className="flex items-center gap-3">
                         {writingSavedMsg && (
-                          <span className="text-[14px] font-semibold text-emerald-700">
+                          <span className="text-[15px] font-semibold text-emerald-700">
                             {writingSavedMsg}
                           </span>
                         )}
@@ -1516,7 +1516,7 @@ export const InteractiveWorldWorkspace: React.FC<InteractiveWorldWorkspaceProps>
                     Đẩy câu hỏi vào Ngân hàng Đề thi
                   </button>
                   {bankPushedMsg && (
-                    <div className="mt-3 flex items-center gap-2 rounded-lg bg-emerald-100 px-3.5 py-2 text-[14px] font-semibold text-emerald-900">
+                    <div className="mt-3 flex items-center gap-2 rounded-lg bg-emerald-100 px-3.5 py-2 text-[15px] font-semibold text-emerald-900">
                       <CheckCircle2 className="h-4 w-4 text-emerald-700" />
                       {bankPushedMsg}
                     </div>

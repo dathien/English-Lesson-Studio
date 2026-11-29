@@ -123,7 +123,7 @@ export const ExamReferenceLibrary: React.FC<ExamReferenceLibraryProps> = ({
             Kho bộ đề tham khảo &amp; Tài liệu căn cứ chuyên môn
           </h2>
           <p className="text-[15px] text-[#475569] mt-0.5">
-            Gồm 12 bộ đề định kỳ THPT lớp 10–11–12, 3 bộ đề ôn thi Tốt nghiệp THPT 40 câu tự biên soạn chuẩn cấu trúc 2025 và danh mục nguồn văn bản chính thức.
+            Gồm 12 bộ đề định kỳ THPT lớp 10–11–12, 3 bộ đề ôn thi Tốt nghiệp THPT 40 câu theo cấu trúc từ 2025 và danh mục văn bản tham khảo chính thức.
           </p>
         </div>
 
@@ -301,8 +301,8 @@ export const ExamReferenceLibrary: React.FC<ExamReferenceLibraryProps> = ({
               Cấu trúc chuẩn Đề thi Tốt nghiệp THPT môn Tiếng Anh áp dụng từ năm 2025
             </div>
             <p className="text-slate-700 leading-relaxed">{GRADUATION_2025_STRUCTURE_NOTE}</p>
-            <p className="text-xs font-semibold text-amber-800 pt-1">
-              Lưu ý minh bạch: Các đề ôn tập dưới đây đều được tự biên soạn mới bám sát cấu trúc 40 câu trắc nghiệm (50 phút, 0,25 điểm/câu) — không mạo danh đề thi gốc chính thức.
+            <p className="text-[15px] font-semibold text-amber-800 pt-1">
+              Các đề ôn tập dưới đây được biên soạn bám sát cấu trúc 40 câu trắc nghiệm (50 phút, 0,25 điểm/câu) phục vụ luyện thi Tốt nghiệp THPT.
             </p>
           </div>
 

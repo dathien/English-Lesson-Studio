@@ -429,7 +429,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
             </span>
             <div className="flex items-center gap-2">
               {disabled && (
-                <span className="text-[11px] font-semibold text-amber-700">
+                <span className="text-[15px] font-semibold text-amber-700">
                   Đang khóa — mở khóa để chỉnh sửa
                 </span>
               )}
@@ -678,7 +678,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
                       editor.chain().focus().unsetHighlight().run();
                       setShowHighlightMenu(false);
                     }}
-                    className="text-[11px] font-semibold px-1.5 text-slate-600 hover:text-slate-900"
+                    className="text-[15px] font-semibold px-1.5 text-slate-600 hover:text-slate-900"
                   >
                     Bỏ
                   </button>
@@ -952,7 +952,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
                   : 'Chế độ dán: Giữ định dạng từ Word/Web (nhấn để dán văn bản thuần)'
               }
               onClick={() => setPastePlain((v) => !v)}
-              className={`rounded-lg px-2 py-1 text-[11px] font-semibold border transition-colors ${
+              className={`rounded-lg px-2 py-1 text-[15px] font-semibold border transition-colors ${
                 pastePlain
                   ? 'border-slate-300 bg-slate-100 text-slate-700'
                   : 'border-blue-200 bg-white text-[#1E40AF]'
@@ -969,7 +969,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
                 title="Chọn ngôn ngữ kiểm tra chính tả trình duyệt"
                 value={spellLang}
                 onChange={(e) => setSpellLang(e.target.value as SpellCheckLanguage)}
-                className="rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[11px] font-semibold text-slate-700"
+                className="rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[15px] font-semibold text-slate-700"
               >
                 <option value="en-GB">English (UK)</option>
                 <option value="en-US">English (US)</option>
@@ -991,7 +991,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
             {/* Active Table Context Row */}
             {editor.isActive('table') && (
-              <div className="w-full pt-1 mt-1 border-t border-slate-200 flex flex-wrap items-center gap-1 text-[11px]">
+              <div className="w-full pt-1 mt-1 border-t border-slate-200 flex flex-wrap items-center gap-1 text-[15px]">
                 <span className="font-bold text-slate-600 mr-1">Bảng:</span>
                 <button
                   type="button"
@@ -1137,7 +1137,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
         {/* Non-destructive Proofreading Hints Strip */}
         {proofreadHints.length > 0 && (
-          <div className="px-3 py-1.5 bg-amber-50/70 border-t border-amber-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-900">
+          <div className="px-3 py-1.5 bg-amber-50/70 border-t border-amber-200 flex flex-wrap items-center justify-between gap-2 text-[15px] text-amber-900">
             <div>
               <strong>Gợi ý kiểm tra trình bày:</strong>{' '}
               {proofreadHints.map((h) => h.message).join(' · ')}
@@ -1174,7 +1174,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
                 </button>
               </div>
             ) : (
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[15px] text-slate-500">
                 {isDirty ? 'Đã chỉnh sửa (tự lưu bản nháp tạm)' : 'Chưa có thay đổi mới'}
               </span>
             )}
