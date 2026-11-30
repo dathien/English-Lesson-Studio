@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -7,6 +7,7 @@ import {
   ChevronUp,
   ClipboardPaste,
   FileText,
+  FolderOpen,
   Headphones,
   Image as ImageIcon,
   Layers,
@@ -37,6 +38,16 @@ import {
   parseStructuredEnglishText,
   processUploadedFiles,
 } from '../services/documentParser';
+import {
+  extractFilesFromDataTransfer,
+  getFileFingerprint,
+  hasFileTransferPayload,
+  SUPPORTED_FILE_ACCEPT,
+  SUPPORTED_FORMATS_TEXT,
+  validateUploadFiles,
+  type RejectedUploadFile,
+  type ValidatedUploadFile,
+} from '../utils/fileUpload';
 import {CompactAnswerEditor} from './editor/CompactAnswerEditor';
 import {TransformationFieldsEditor} from './editor/TransformationFieldsEditor';
 import {inferTransformationMeta} from '../services/sentenceTransformationEngine';
@@ -94,11 +105,18 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
   onGradeChange,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const dropZoneRef = useRef<HTMLDivElement | null>(null);
+  const dragDepthRef = useRef(0);
+  const lastDropGuardRef = useRef<{sig: string; ts: number}>({sig: '', ts: 0});
+  const selectedFilesRef = useRef<ValidatedUploadFile[]>([]);
+
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [selectedFiles, setSelectedFiles] = useState<ValidatedUploadFile[]>([]);
   const [pastedText, setPastedText] = useState('');
   const [pasteOpen, setPasteOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [validatingFiles, setValidatingFiles] = useState(false);
+  const [supportsDragDrop, setSupportsDragDrop] = useState(true);
 
   // Default strictly prioritizes THPT (High School) while supporting Primary (1–5) & Secondary (6–9)
   const initialLevel = getEducationLevelFromGrade(defaultGrade);
@@ -111,9 +129,77 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
   const [useAIRefinement, setUseAIRefinement] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [processingStage, setProcessingStage] = useState('');
+  const [processingProgress, setProcessingProgress] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
   const [draft, setDraft] = useState<ParsedDocumentDraft | null>(null);
   const [gradeConfirmed, setGradeConfirmed] = useState(true);
+
+  useEffect(() => {
+    selectedFilesRef.current = selectedFiles;
+  }, [selectedFiles]);
+
+  // Detect touch-only devices where desktop drag & drop is not applicable
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const fineMq = window.matchMedia('(any-pointer: fine)');
+    const coarseMq = window.matchMedia('(pointer: coarse)');
+    const updateCapability = () => {
+      const isTouchOnly = coarseMq.matches && !fineMq.matches;
+      setSupportsDragDrop(!isTouchOnly);
+    };
+    updateCapability();
+    fineMq.addEventListener?.('change', updateCapability);
+    coarseMq.addEventListener?.('change', updateCapability);
+    return () => {
+      fineMq.removeEventListener?.('change', updateCapability);
+      coarseMq.removeEventListener?.('change', updateCapability);
+    };
+  }, []);
+
+  // Global safeguards while Step 1 is mounted: prevent accidental browser navigation
+  // on near-edge drops and guarantee drag highlight never gets stuck.
+  useEffect(() => {
+    if (step !== 1) {
+      dragDepthRef.current = 0;
+      setIsDragging(false);
+      return;
+    }
+
+    const handleWindowDragOver = (e: DragEvent) => {
+      if (hasFileTransferPayload(e.dataTransfer)) {
+        e.preventDefault();
+      }
+    };
+
+    const handleWindowDrop = (e: DragEvent) => {
+      if (hasFileTransferPayload(e.dataTransfer)) {
+        const dropZone = dropZoneRef.current;
+        if (!dropZone || !dropZone.contains(e.target as Node | null)) {
+          e.preventDefault();
+        }
+      }
+      dragDepthRef.current = 0;
+      setIsDragging(false);
+    };
+
+    const handleResetDrag = () => {
+      dragDepthRef.current = 0;
+      setIsDragging(false);
+    };
+
+    window.addEventListener('dragover', handleWindowDragOver);
+    window.addEventListener('drop', handleWindowDrop);
+    window.addEventListener('dragend', handleResetDrag);
+    window.addEventListener('blur', handleResetDrag);
+
+    return () => {
+      window.removeEventListener('dragover', handleWindowDragOver);
+      window.removeEventListener('drop', handleWindowDrop);
+      window.removeEventListener('dragend', handleResetDrag);
+      window.removeEventListener('blur', handleResetDrag);
+    };
+  }, [step]);
 
   useEffect(() => {
     // Keep THPT default synced if settings update before user uploads
@@ -140,26 +226,161 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
     }
   };
 
-  const handleFilesAdded = (fileList: FileList | null) => {
-    if (!fileList || fileList.length === 0) return;
-    const valid = Array.from(fileList).filter(
-      (f) =>
-        /\.(docx|pdf|jpe?g|png|webp|mp3|wav|ogg|m4a)$/i.test(f.name) ||
-        /^image\/(jpeg|png|webp)$/i.test(f.type) ||
-        /^audio\//i.test(f.type) ||
-        f.type === 'application/pdf',
-    );
-    if (valid.length === 0) {
+  const ingestFiles = useCallback(
+    async (rawFiles: File[], preRejected: RejectedUploadFile[] = []) => {
+      if (processing || validatingFiles) return;
+      if (rawFiles.length === 0 && preRejected.length === 0) return;
+
+      setValidatingFiles(true);
+      setErrorMsg(null);
+      setNoticeMsg(null);
+
+      try {
+        const existingFingerprints = new Set(
+          selectedFilesRef.current.map((item) => getFileFingerprint(item.file)),
+        );
+        const {accepted, rejected, duplicateNames} = await validateUploadFiles(
+          rawFiles,
+          existingFingerprints,
+        );
+        const allRejected = [...preRejected, ...rejected];
+
+        if (accepted.length > 0) {
+          setSelectedFiles((prev) => [...prev, ...accepted]);
+        }
+
+        if (allRejected.length > 0) {
+          const messages = allRejected.map((r) => r.reason);
+          setErrorMsg(messages.join(' '));
+        }
+
+        if (duplicateNames.length > 0) {
+          const uniqueDupes = Array.from(new Set(duplicateNames));
+          setNoticeMsg(
+            `Tệp ${uniqueDupes.map((n) => `"${n}"`).join(', ')} đã có sẵn trong danh sách tải lên.`,
+          );
+        }
+      } catch {
+        setErrorMsg(
+          'Không thể đọc tệp vừa chọn. Vui lòng kiểm tra lại tệp trên thiết bị và thử lại.',
+        );
+      } finally {
+        setValidatingFiles(false);
+      }
+    },
+    [processing, validatingFiles],
+  );
+
+  const openFilePicker = useCallback(() => {
+    if (processing || validatingFiles) return;
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+      fileInputRef.current.click();
+    }
+  }, [processing, validatingFiles]);
+
+  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const picked = e.target.files ? Array.from(e.target.files) : [];
+    // Always reset value immediately so the user can re-select the exact same file later
+    e.target.value = '';
+    if (picked.length > 0) {
+      void ingestFiles(picked, []);
+    }
+  };
+
+  const handleDropZoneDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!hasFileTransferPayload(e.dataTransfer)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (processing || validatingFiles) {
+      e.dataTransfer.dropEffect = 'none';
+      return;
+    }
+    dragDepthRef.current += 1;
+    e.dataTransfer.dropEffect = 'copy';
+    setIsDragging(true);
+  };
+
+  const handleDropZoneDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!hasFileTransferPayload(e.dataTransfer)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (processing || validatingFiles) {
+      e.dataTransfer.dropEffect = 'none';
+      if (isDragging) setIsDragging(false);
+      return;
+    }
+    e.dataTransfer.dropEffect = 'copy';
+    if (!isDragging) {
+      setIsDragging(true);
+    }
+  };
+
+  const handleDropZoneDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!hasFileTransferPayload(e.dataTransfer) && !isDragging) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const nextTarget = e.relatedTarget as Node | null;
+    if (nextTarget && e.currentTarget.contains(nextTarget)) {
+      return;
+    }
+
+    if (nextTarget && !e.currentTarget.contains(nextTarget)) {
+      dragDepthRef.current = 0;
+      setIsDragging(false);
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const hasCoords = e.clientX !== 0 || e.clientY !== 0;
+    const outsideBox =
+      !hasCoords ||
+      e.clientX <= rect.left ||
+      e.clientX >= rect.right ||
+      e.clientY <= rect.top ||
+      e.clientY >= rect.bottom;
+
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (outsideBox || dragDepthRef.current === 0) {
+      dragDepthRef.current = 0;
+      setIsDragging(false);
+    }
+  };
+
+  const handleDropZoneDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!hasFileTransferPayload(e.dataTransfer)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragDepthRef.current = 0;
+    setIsDragging(false);
+
+    if (processing || validatingFiles) return;
+
+    const {files, rejected} = extractFilesFromDataTransfer(e.dataTransfer);
+    if (files.length === 0 && rejected.length === 0) {
       setErrorMsg(
-        'Định dạng tệp chưa được hỗ trợ. Vui lòng chọn DOCX, PDF, ảnh JPG/PNG/WebP hoặc tệp âm thanh MP3/WAV.',
+        `Không nhận diện được tệp hợp lệ từ thao tác kéo thả. Vui lòng nhấn "Chọn tệp" để chọn tệp (${SUPPORTED_FORMATS_TEXT}).`,
       );
       return;
     }
-    setSelectedFiles((prev) => [...prev, ...valid]);
-    setErrorMsg(null);
+
+    // Re-entrancy guard against duplicate drop dispatch within 200ms
+    const sig = [
+      ...files.map((f) => getFileFingerprint(f)),
+      ...rejected.map((r) => `rej:${r.name}`),
+    ].join('|');
+    const now = Date.now();
+    if (sig && lastDropGuardRef.current.sig === sig && now - lastDropGuardRef.current.ts < 200) {
+      return;
+    }
+    lastDropGuardRef.current = {sig, ts: now};
+
+    void ingestFiles(files, rejected);
   };
 
   const handleAnalyze = async () => {
+    if (processing || validatingFiles) return;
     if (selectedFiles.length === 0 && pastedText.trim().length < 20) {
       setErrorMsg(
         'Vui lòng tải lên tệp Word (.docx), PDF, ảnh chụp hoặc dán nội dung tài liệu (tối thiểu 20 ký tự).',
@@ -168,29 +389,40 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
     }
 
     setProcessing(true);
+    setProcessingProgress(8);
     setErrorMsg(null);
+    setNoticeMsg(null);
     setStep(2);
 
     try {
       let result: ParsedDocumentDraft;
       if (selectedFiles.length > 0) {
+        const rawFiles = selectedFiles.map((item) => item.file);
         setProcessingStage(
           `Đang trích xuất & nhận diện cấu trúc từ ${selectedFiles.length} tệp (${selectedFiles.map((f) => f.name).join(', ')})...`,
         );
         result = await processUploadedFiles(
-          selectedFiles,
+          rawFiles,
           grade,
           skillHint || undefined,
           useAIRefinement && aiAvailable,
-          {gradeManuallyLocked: !autoDetectGrade},
+          {
+            gradeManuallyLocked: !autoDetectGrade,
+            onProgress: (percent, stage) => {
+              setProcessingProgress(percent);
+              if (stage) setProcessingStage(stage);
+            },
+          },
         );
       } else {
+        setProcessingProgress(45);
         setProcessingStage('Đang phân tích cấu trúc đoạn văn, câu hỏi, cấp học và đáp án...');
         result = parseStructuredEnglishText(pastedText, {
           grade,
           gradeManuallyLocked: !autoDetectGrade,
           skillHint: skillHint || undefined,
         });
+        setProcessingProgress(100);
       }
       setDraft(result);
       setGradeConfirmed(!result.gradeNeedsConfirmation);
@@ -205,6 +437,7 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
     } finally {
       setProcessing(false);
       setProcessingStage('');
+      setProcessingProgress(0);
     }
   };
 
@@ -288,73 +521,150 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
               </span>
             </div>
 
-            {/* Drag & Drop Dropzone */}
+            {/* Real File Input placed outside Drop Zone to prevent synthetic click bubbling */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              accept={SUPPORTED_FILE_ACCEPT}
+              onChange={handleFileInputChange}
+              disabled={processing || validatingFiles}
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+            />
+
+            {/* Full-Area Drag & Drop Dropzone */}
             <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                setIsDragging(true);
+              ref={dropZoneRef}
+              role="button"
+              tabIndex={processing || validatingFiles ? -1 : 0}
+              aria-disabled={processing || validatingFiles}
+              aria-label={
+                supportsDragDrop
+                  ? 'Kéo thả tệp vào đây hoặc nhấn để chọn tệp'
+                  : 'Nhấn để chọn tệp từ thiết bị'
+              }
+              data-testid="upload-dropzone"
+              data-dragging={isDragging ? 'true' : 'false'}
+              onDragEnter={handleDropZoneDragEnter}
+              onDragOver={handleDropZoneDragOver}
+              onDragLeave={handleDropZoneDragLeave}
+              onDrop={handleDropZoneDrop}
+              onClick={openFilePicker}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  openFilePicker();
+                }
               }}
-              onDragLeave={() => setIsDragging(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setIsDragging(false);
-                handleFilesAdded(e.dataTransfer.files);
-              }}
-              onClick={() => fileInputRef.current?.click()}
-              className={`rounded-2xl border-2 border-dashed p-5 text-center cursor-pointer transition-all duration-200 space-y-2 ${
-                isDragging
-                  ? 'border-[#2563EB] bg-blue-50/90 scale-[1.01]'
-                  : 'border-blue-200 bg-[#F8FAFC] hover:border-[#2563EB] hover:bg-blue-50/40'
+              className={`relative w-full min-h-[192px] rounded-2xl border-2 border-dashed p-5 sm:p-6 text-center transition-colors duration-150 flex flex-col items-center justify-center gap-2.5 outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20 ${
+                processing || validatingFiles
+                  ? 'border-slate-300 bg-slate-50 cursor-wait opacity-85'
+                  : isDragging
+                    ? 'border-[#2563EB] bg-blue-50/90 ring-4 ring-blue-500/15 cursor-copy'
+                    : 'border-blue-300 bg-[#F8FAFC] hover:border-[#2563EB] hover:bg-blue-50/40 cursor-pointer'
               }`}
             >
-              <div className="w-12 h-12 rounded-2xl bg-blue-100/80 text-[#2563EB] flex items-center justify-center mx-auto">
-                <UploadCloud className="w-6 h-6" />
+              {/* Default / Normal Content — decorative nodes are pointer-events-none so they never break drop or dragleave */}
+              <div
+                className={`flex flex-col items-center justify-center gap-2 w-full ${
+                  isDragging ? 'opacity-15 pointer-events-none' : ''
+                }`}
+              >
+                <div className="pointer-events-none select-none w-12 h-12 rounded-2xl bg-blue-100/80 text-[#2563EB] flex items-center justify-center">
+                  {validatingFiles ? (
+                    <Loader2 className="w-6 h-6 animate-spin" />
+                  ) : (
+                    <UploadCloud className="w-6 h-6" />
+                  )}
+                </div>
+                <div className="pointer-events-none select-none font-semibold text-[15px] text-[#0F172A]">
+                  {validatingFiles
+                    ? 'Đang đọc và kiểm tra tệp...'
+                    : supportsDragDrop
+                      ? 'Kéo thả tệp vào đây hoặc nhấn để chọn tệp'
+                      : 'Nhấn để chọn tài liệu từ thiết bị'}
+                </div>
+                <p className="pointer-events-none select-none text-xs text-[#475569] leading-relaxed max-w-md">
+                  Word (.docx), PDF nhiều trang, ảnh chụp JPG/JPEG/PNG/WebP · Kèm tệp nghe MP3/WAV (tùy chọn)
+                </p>
+                <button
+                  type="button"
+                  disabled={processing || validatingFiles}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openFilePicker();
+                  }}
+                  className={`mt-1 inline-flex items-center gap-2 rounded-xl border border-[#2563EB]/30 bg-white px-4 py-2 text-sm font-semibold text-[#2563EB] shadow-2xs hover:bg-blue-50 hover:border-[#2563EB] transition-colors disabled:opacity-50 ${
+                    isDragging ? 'pointer-events-none' : ''
+                  }`}
+                >
+                  <FolderOpen className="w-4 h-4 shrink-0" />
+                  <span>{supportsDragDrop ? 'Chọn tệp từ máy tính' : 'Chọn tệp từ thiết bị'}</span>
+                </button>
               </div>
-              <div className="font-semibold text-[15px] text-[#0F172A]">
-                Kéo thả tệp vào đây hoặc nhấn để chọn tệp
-              </div>
-              <p className="text-xs text-[#475569] leading-relaxed">
-                Word (.docx), PDF nhiều trang, ảnh chụp JPG/PNG/WebP · Kèm tệp nghe MP3/WAV (tùy chọn)
-              </p>
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                accept=".docx,.pdf,image/jpeg,image/png,image/webp,audio/mpeg,audio/wav,.mp3,.wav,.m4a"
-                onChange={(e) => handleFilesAdded(e.target.files)}
-                className="hidden"
-              />
+
+              {/* Active Drag Overlay — absolute inset-0 with pointer-events-none prevents layout jump and child dragleave */}
+              {isDragging && !processing && !validatingFiles && (
+                <div
+                  aria-live="polite"
+                  className="pointer-events-none select-none absolute inset-0 z-20 rounded-[14px] bg-blue-50/95 flex flex-col items-center justify-center gap-2 px-4 text-center"
+                >
+                  <div className="w-12 h-12 rounded-2xl bg-[#2563EB] text-white flex items-center justify-center shadow-sm">
+                    <UploadCloud className="w-6 h-6" />
+                  </div>
+                  <div className="text-[16px] font-bold text-[#1E40AF]">
+                    Thả tệp để tải lên
+                  </div>
+                  <p className="text-xs font-medium text-[#2563EB]">
+                    Hỗ trợ tải nhiều tệp: DOCX, PDF, JPG, JPEG, PNG, WebP, MP3, WAV
+                  </p>
+                </div>
+              )}
             </div>
 
-            {/* Selected Files List */}
+            {/* Selected Files List with Name, Format Badge, File Size, and Status */}
             {selectedFiles.length > 0 && (
-              <div className="space-y-1.5 max-h-28 overflow-y-auto studio-scroll">
-                {selectedFiles.map((f, idx) => (
+              <div className="space-y-1.5 max-h-36 overflow-y-auto studio-scroll">
+                {selectedFiles.map((item, idx) => (
                   <div
-                    key={`${f.name}-${idx}`}
+                    key={item.id}
                     className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs"
                   >
-                    <div className="flex items-center gap-2 min-w-0">
-                      {f.type.startsWith('image/') ? (
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      {item.kind === 'image' ? (
                         <ImageIcon className="w-4 h-4 text-[#06B6D4] shrink-0" />
-                      ) : f.type.startsWith('audio/') || /\.(mp3|wav|m4a|ogg)$/i.test(f.name) ? (
+                      ) : item.kind === 'audio' ? (
                         <Headphones className="w-4 h-4 text-[#10B981] shrink-0" />
                       ) : (
                         <FileText className="w-4 h-4 text-[#2563EB] shrink-0" />
                       )}
-                      <span className="truncate font-semibold text-[#0F172A]">{f.name}</span>
-                      <span className="text-slate-400 font-mono-tabular shrink-0">
-                        {(f.size / 1024).toFixed(0)} KB
+                      <span className="truncate font-semibold text-[#0F172A]" title={item.name}>
+                        {item.name}
+                      </span>
+                      <span className="rounded-md bg-blue-50 border border-blue-200/80 px-1.5 py-0.5 text-xs font-bold text-[#1E40AF] shrink-0">
+                        {item.format}
+                      </span>
+                      <span className="text-slate-500 font-mono-tabular shrink-0">
+                        {item.sizeLabel}
+                      </span>
+                      <span className="hidden sm:inline-flex items-center gap-1 text-emerald-700 font-medium shrink-0">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Đã nhận
                       </span>
                     </div>
                     <button
                       type="button"
+                      disabled={processing || validatingFiles}
                       onClick={(e) => {
                         e.stopPropagation();
                         setSelectedFiles((prev) => prev.filter((_, i) => i !== idx));
+                        setNoticeMsg(null);
                       }}
-                      className="text-slate-400 hover:text-rose-600 p-1"
+                      className="text-slate-400 hover:text-rose-600 p-1 shrink-0 disabled:opacity-40"
                       title="Xóa tệp"
+                      aria-label={`Xóa tệp ${item.name}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -523,8 +833,20 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
           </div>
 
           <div className="space-y-2.5 pt-2">
+            {noticeMsg && (
+              <p
+                role="status"
+                className="text-xs font-medium text-blue-800 bg-blue-50 border border-blue-200 rounded-xl p-2.5"
+              >
+                {noticeMsg}
+              </p>
+            )}
+
             {errorMsg && (
-              <p className="text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-2.5">
+              <p
+                role="alert"
+                className="text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-2.5 leading-relaxed"
+              >
                 {errorMsg}
               </p>
             )}
@@ -532,39 +854,76 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
             <button
               type="button"
               onClick={handleAnalyze}
-              disabled={processing}
+              disabled={processing || validatingFiles}
               className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2563EB] to-[#1E40AF] px-5 py-3.5 text-[15px] font-bold text-white shadow-md shadow-blue-600/20 hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-50"
             >
-              <Sparkles className="w-4 h-4" />
-              Tạo bài trình chiếu
-              <ArrowRight className="w-4 h-4" />
+              {validatingFiles ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Sparkles className="w-4 h-4" />
+              )}
+              {validatingFiles ? 'Đang kiểm tra tệp...' : 'Tạo bài trình chiếu'}
+              {!validatingFiles && <ArrowRight className="w-4 h-4" />}
             </button>
           </div>
         </div>
       )}
 
-      {/* STEP 2: Real Async Processing & Skeleton Loading State */}
+      {/* STEP 2: Real Async Processing & Determinate Progress State */}
       {step === 2 && (
-        <div className="h-full rounded-[20px] border border-slate-200 bg-white p-6 sm:p-8 shadow-lg shadow-blue-950/5 flex flex-col justify-center space-y-6">
+        <div className="h-full rounded-[20px] border border-slate-200 bg-white p-6 sm:p-8 shadow-lg shadow-blue-950/5 flex flex-col justify-center space-y-5">
           <div className="text-center space-y-2.5">
             <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#2563EB] flex items-center justify-center mx-auto">
               <Loader2 className="w-6 h-6 animate-spin" />
             </div>
             <h3 className="text-lg font-bold text-[#0F172A]">
-              Đang phân tích tài liệu...
+              Đang xử lý tài liệu...
             </h3>
             <p className="text-sm text-[#475569] max-w-md mx-auto">
               {processingStage || 'Hệ thống đang phân tích cấp học, khối lớp, bài đọc, hình ảnh và danh sách câu hỏi.'}
             </p>
           </div>
 
-          <div className="space-y-3 pt-2">
-            <div className="h-4 w-2/5 rounded-lg studio-skeleton" />
-            <div className="h-16 w-full rounded-2xl studio-skeleton" />
-            <div className="grid grid-cols-2 gap-3">
-              <div className="h-12 rounded-xl studio-skeleton" />
-              <div className="h-12 rounded-xl studio-skeleton" />
+          {/* Progress Bar */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-semibold text-[#475569]">
+              <span>Tiến trình xử lý</span>
+              <span className="font-mono-tabular text-[#2563EB]">{processingProgress}%</span>
             </div>
+            <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#2563EB] to-[#06B6D4] transition-all duration-300"
+                style={{width: `${Math.max(8, processingProgress)}%`}}
+              />
+            </div>
+          </div>
+
+          {/* Active Files Summary during Processing */}
+          {selectedFiles.length > 0 && (
+            <div className="space-y-1.5 max-h-32 overflow-y-auto studio-scroll">
+              {selectedFiles.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Loader2 className="w-3.5 h-3.5 text-[#2563EB] animate-spin shrink-0" />
+                    <span className="truncate font-semibold text-[#0F172A]">{item.name}</span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="rounded bg-blue-50 px-1.5 py-0.5 font-bold text-[#1E40AF]">
+                      {item.format}
+                    </span>
+                    <span className="text-slate-500 font-mono-tabular">{item.sizeLabel}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="space-y-3 pt-1">
+            <div className="h-4 w-2/5 rounded-lg studio-skeleton" />
+            <div className="h-14 w-full rounded-2xl studio-skeleton" />
           </div>
         </div>
       )}

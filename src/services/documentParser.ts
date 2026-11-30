@@ -950,13 +950,26 @@ export async function processUploadedFiles(
   grade: Grade,
   skillHint?: SkillCategory,
   useAIRefinement?: boolean,
-  options?: {gradeManuallyLocked?: boolean},
+  options?: {
+    gradeManuallyLocked?: boolean;
+    onProgress?: (percent: number, stage: string) => void;
+  },
 ): Promise<ParsedDocumentDraft> {
-  const imageFiles = files.filter((f) => /^image\/(jpeg|png|webp)$/i.test(f.type));
-  const docxFiles = files.filter((f) => /\.docx$/i.test(f.name));
+  const report = (percent: number, stage: string) => {
+    options?.onProgress?.(Math.min(100, Math.max(0, Math.round(percent))), stage);
+  };
+
+  const imageFiles = files.filter(
+    (f) => /^image\/(jpeg|jpg|png|webp)$/i.test(f.type) || /\.(jpe?g|png|webp)$/i.test(f.name),
+  );
+  const docxFiles = files.filter(
+    (f) =>
+      /\.docx$/i.test(f.name) ||
+      f.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  );
   const pdfFiles = files.filter((f) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf');
   const audioFiles = files.filter(
-    (f) => /^audio\//i.test(f.type) || /\.(mp3|wav|ogg|m4a)$/i.test(f.name),
+    (f) => /^audio\/(mpeg|mp3|wav|wave|x-wav)$/i.test(f.type) || /\.(mp3|wav)$/i.test(f.name),
   );
 
   const sourceFiles = files.map((f) => f.name);
@@ -964,14 +977,64 @@ export async function processUploadedFiles(
   let attachedAudioName: string | undefined;
   let attachedAudioMimeType: string | undefined;
 
+  report(12, `Đang đọc ${files.length} tệp tài liệu...`);
+
   if (audioFiles.length > 0) {
+    report(22, `Đang nạp tệp âm thanh "${audioFiles[0].name}"...`);
     attachedAudioDataUrl = await fileToDataUrl(audioFiles[0]);
     attachedAudioName = audioFiles[0].name;
-    attachedAudioMimeType = audioFiles[0].type || 'audio/mpeg';
+    attachedAudioMimeType =
+      audioFiles[0].type || (/\.wav$/i.test(audioFiles[0].name) ? 'audio/wav' : 'audio/mpeg');
+  }
+
+  // Case 0: Audio-only upload (MP3/WAV) -> Listening lesson draft with ready audio player
+  if (
+    audioFiles.length > 0 &&
+    imageFiles.length === 0 &&
+    docxFiles.length === 0 &&
+    pdfFiles.length === 0
+  ) {
+    report(80, `Đang tạo cấu trúc bài Nghe từ "${audioFiles[0].name}"...`);
+    const filenameDetection = detectGradeAndLevelFromText('', audioFiles[0].name);
+    const resolvedGrade = options?.gradeManuallyLocked
+      ? grade
+      : filenameDetection.detectedGrade ?? grade;
+    const resolvedLevel = options?.gradeManuallyLocked
+      ? getEducationLevelFromGrade(grade)
+      : filenameDetection.detectedLevel ?? getEducationLevelFromGrade(resolvedGrade);
+    report(100, 'Hoàn tất đọc tệp âm thanh.');
+    return {
+      sourceFiles,
+      title: audioFiles[0].name.replace(/\.[^.]+$/, ''),
+      grade: resolvedGrade,
+      educationLevel: resolvedLevel,
+      detectedGrade: filenameDetection.detectedGrade,
+      detectedLevel: filenameDetection.detectedLevel,
+      gradeConfidence: filenameDetection.confidence,
+      gradeEvidence: filenameDetection.evidence,
+      gradeNeedsConfirmation: !options?.gradeManuallyLocked && filenameDetection.needsConfirmation,
+      skill: skillHint || 'listening',
+      detectedActivityType: 'listening_mcq',
+      detectedSkillEvidence: `Đã đính kèm tệp âm thanh "${audioFiles[0].name}" cho hoạt động Nghe hiểu.`,
+      instructions: 'Listen to the recording and complete the tasks below.',
+      passages: [],
+      transcript: '',
+      attachedAudioDataUrl,
+      attachedAudioName,
+      attachedAudioMimeType,
+      questions: [],
+      extractedImages: [],
+      pageCount: 1,
+      warnings: [
+        'Tệp âm thanh đã sẵn sàng trình chiếu. Giáo viên có thể nhập lời thoại (transcript) hoặc thêm câu hỏi Nghe hiểu ở Bước 3.',
+      ],
+      usedAI: false,
+    };
   }
 
   // Case 1: Multiple images (JPG/PNG/WebP)
   if (imageFiles.length > 0 && docxFiles.length === 0 && pdfFiles.length === 0) {
+    report(35, `Đang xử lý ${imageFiles.length} hình ảnh...`);
     const dataUrls = await Promise.all(imageFiles.map((f) => fileToDataUrl(f)));
     const extractedImages = imageFiles.map((f, idx) => ({name: f.name, dataUrl: dataUrls[idx]}));
     const payloadImages = dataUrls.map((url, idx) => ({
@@ -980,11 +1043,13 @@ export async function processUploadedFiles(
     }));
 
     const filenameDetection = detectGradeAndLevelFromText('', imageFiles[0].name);
+    report(65, 'Đang nhận diện nội dung từ hình ảnh...');
     const aiRes = await ocrImagesWithAI(
       payloadImages,
       options?.gradeManuallyLocked ? grade : null,
       skillHint,
     );
+    report(95, 'Đang tổng hợp dữ liệu bài giảng...');
     if (aiRes.ok && aiRes.data) {
       const draft = mapAIDataToDraft(aiRes.data, {
         sourceFiles,
@@ -1045,15 +1110,27 @@ export async function processUploadedFiles(
   const scannedPageImages: Array<{name: string; dataUrl: string}> = [];
   let totalPageCount = 0;
 
+  const totalExtractCount = Math.max(1, docxFiles.length + pdfFiles.length + imageFiles.length);
+  let extractedDone = 0;
+
   for (const df of docxFiles) {
+    report(
+      25 + (extractedDone / totalExtractCount) * 45,
+      `Đang đọc tệp Word "${df.name}"...`,
+    );
     const res = await extractDocxWithUnderlines(df);
     combinedText += `\n\n${res.text}`;
     allImages.push(...res.images);
     allWarnings.push(...res.warnings);
     totalPageCount += Math.max(1, Math.ceil(res.text.length / 2200));
+    extractedDone++;
   }
 
   for (const pf of pdfFiles) {
+    report(
+      25 + (extractedDone / totalExtractCount) * 45,
+      `Đang trích xuất nội dung PDF "${pf.name}"...`,
+    );
     const res = await extractPdfContent(pf);
     totalPageCount += res.pageCount;
     if (res.isScanned) {
@@ -1065,13 +1142,21 @@ export async function processUploadedFiles(
     } else {
       combinedText += `\n\n${res.text}`;
     }
+    extractedDone++;
   }
 
   for (const imgFile of imageFiles) {
+    report(
+      25 + (extractedDone / totalExtractCount) * 45,
+      `Đang nạp hình ảnh "${imgFile.name}"...`,
+    );
     const url = await fileToDataUrl(imgFile);
     allImages.push({name: imgFile.name, dataUrl: url});
     scannedPageImages.push({name: imgFile.name, dataUrl: url});
+    extractedDone++;
   }
+
+  report(75, 'Đang phân tích cấu trúc bài đọc, câu hỏi, cấp học và đáp án...');
 
   const filenameDetection = detectGradeAndLevelFromText(combinedText, sourceFiles[0]);
 
@@ -1159,6 +1244,7 @@ export async function processUploadedFiles(
   }
 
   // Local rule-based parser (always works offline)
+  report(90, 'Đang hoàn thiện cấu trúc bài giảng...');
   const localDraft = parseStructuredEnglishText(combinedText, {
     fileName: sourceFiles[0],
     grade,
@@ -1172,6 +1258,7 @@ export async function processUploadedFiles(
   localDraft.attachedAudioName = attachedAudioName;
   localDraft.attachedAudioMimeType = attachedAudioMimeType;
   localDraft.warnings = [...allWarnings, ...localDraft.warnings];
+  report(100, 'Hoàn tất phân tích tài liệu.');
   return localDraft;
 }
 
