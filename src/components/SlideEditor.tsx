@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   ArrowDown,
   ArrowLeft,
@@ -56,6 +56,12 @@ import {
 import {TransformationFieldsEditor} from './editor/TransformationFieldsEditor';
 import {inferTransformationMeta} from '../services/sentenceTransformationEngine';
 import {exportLessonAsJson} from '../services/storage';
+import {
+  deleteListItemById,
+  isSlideDragEvent,
+  readSlideDragId,
+  writeSlideDragData,
+} from '../utils/dragToTrash';
 import {RenderFormattedText} from '../utils/richText';
 import {ListeningWidget} from './interactive/ListeningWidget';
 import {RichTextEditor} from './editor/RichTextEditor';
@@ -260,9 +266,13 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
   const [future, setFuture] = useState<LessonProject[]>([]);
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('slide');
-  const [dragSlideIdx, setDragSlideIdx] = useState<number | null>(null);
+  const [draggingSlideId, setDraggingSlideId] = useState<string | null>(null);
+  const [dragOverSlideId, setDragOverSlideId] = useState<string | null>(null);
+  const [isTrashOver, setIsTrashOver] = useState(false);
+  const [isToolbarTrashOver, setIsToolbarTrashOver] = useState(false);
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [statusCanUndo, setStatusCanUndo] = useState(false);
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [leftOpen, setLeftOpen] = useState(true);
@@ -270,7 +280,52 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
   const [previewMode, setPreviewMode] = useState(false);
   const [openIpaTarget, setOpenIpaTarget] = useState<string | null>(null);
 
+  const draggingSlideIdRef = useRef<string | null>(null);
+  const trashDepthRef = useRef(0);
+  const toolbarTrashDepthRef = useRef(0);
+  const lastDropDeleteRef = useRef<{id: string; ts: number}>({id: '', ts: 0});
+  const statusTimerRef = useRef<number | null>(null);
+  const draftRef = useRef(draft);
+  const selectedIdxRef = useRef(selectedIdx);
+
+  draftRef.current = draft;
+  selectedIdxRef.current = selectedIdx;
+
   const activeSlide = draft.slides[selectedIdx] || draft.slides[0];
+
+  const showTransientStatus = useCallback((msg: string, canUndo = false) => {
+    if (statusTimerRef.current) {
+      window.clearTimeout(statusTimerRef.current);
+    }
+    setStatusMessage(msg);
+    setStatusCanUndo(canUndo);
+    statusTimerRef.current = window.setTimeout(() => {
+      setStatusMessage(null);
+      setStatusCanUndo(false);
+      statusTimerRef.current = null;
+    }, 4500);
+  }, []);
+
+  const resetSlideDragState = useCallback(() => {
+    draggingSlideIdRef.current = null;
+    trashDepthRef.current = 0;
+    toolbarTrashDepthRef.current = 0;
+    setDraggingSlideId(null);
+    setDragOverSlideId(null);
+    setIsTrashOver(false);
+    setIsToolbarTrashOver(false);
+  }, []);
+
+  useEffect(() => {
+    const handleReset = () => resetSlideDragState();
+    window.addEventListener('dragend', handleReset);
+    window.addEventListener('blur', handleReset);
+    return () => {
+      window.removeEventListener('dragend', handleReset);
+      window.removeEventListener('blur', handleReset);
+      if (statusTimerRef.current) window.clearTimeout(statusTimerRef.current);
+    };
+  }, [resetSlideDragState]);
 
   const commitChange = (updater: (prev: LessonProject) => LessonProject) => {
     setDraft((prev) => {
@@ -337,16 +392,145 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
     setSelectedIdx(idx + 1);
   };
 
-  const handleDeleteSlide = (idx: number) => {
-    if (draft.slides.length <= 1) return;
-    commitChange((prev) => {
-      prev.slides.splice(idx, 1);
-      prev.slides.forEach((s, i) => {
-        s.order = i;
+  const handleDeleteSlideById = useCallback(
+    (slideId: string) => {
+      const currentDraft = draftRef.current;
+      const result = deleteListItemById(
+        currentDraft.slides,
+        slideId,
+        selectedIdxRef.current,
+        1,
+      );
+
+      if (!result.deleted) {
+        if (result.reason === 'min_items_required') {
+          showTransientStatus('Bài giảng cần giữ lại ít nhất 1 slide.', false);
+        }
+        return false;
+      }
+
+      const removedTitle = result.removedItem?.title || 'Slide';
+      commitChange((prev) => {
+        const inner = deleteListItemById(prev.slides, slideId, selectedIdxRef.current, 1);
+        if (!inner.deleted) return prev;
+        inner.nextItems.forEach((s, i) => {
+          s.order = i;
+        });
+        prev.slides = inner.nextItems;
+        return prev;
       });
-      return prev;
-    });
-    setSelectedIdx((cur) => Math.max(0, Math.min(cur, draft.slides.length - 2)));
+      setSelectedIdx(result.nextSelectedIndex);
+      showTransientStatus(`Đã xóa slide "${removedTitle}".`, true);
+      return true;
+    },
+    [showTransientStatus],
+  );
+
+  const handleDeleteSlide = (idx: number) => {
+    const target = draft.slides[idx];
+    if (!target) return;
+    handleDeleteSlideById(target.id);
+  };
+
+  const handleTrashDragEnter = (
+    e: React.DragEvent<HTMLElement>,
+    zone: 'sidebar' | 'toolbar',
+  ) => {
+    if (!isSlideDragEvent(e.dataTransfer, draggingSlideIdRef.current)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (draftRef.current.slides.length <= 1) {
+      e.dataTransfer.dropEffect = 'none';
+      return;
+    }
+    e.dataTransfer.dropEffect = 'move';
+    if (zone === 'sidebar') {
+      trashDepthRef.current += 1;
+      setIsTrashOver(true);
+    } else {
+      toolbarTrashDepthRef.current += 1;
+      setIsToolbarTrashOver(true);
+    }
+  };
+
+  const handleTrashDragOver = (
+    e: React.DragEvent<HTMLElement>,
+    zone: 'sidebar' | 'toolbar',
+  ) => {
+    if (!isSlideDragEvent(e.dataTransfer, draggingSlideIdRef.current)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (draftRef.current.slides.length <= 1) {
+      e.dataTransfer.dropEffect = 'none';
+      return;
+    }
+    e.dataTransfer.dropEffect = 'move';
+    if (zone === 'sidebar') {
+      if (!isTrashOver) setIsTrashOver(true);
+    } else {
+      if (!isToolbarTrashOver) setIsToolbarTrashOver(true);
+    }
+  };
+
+  const handleTrashDragLeave = (
+    e: React.DragEvent<HTMLElement>,
+    zone: 'sidebar' | 'toolbar',
+  ) => {
+    const nextTarget = e.relatedTarget as Node | null;
+    if (nextTarget && e.currentTarget.contains(nextTarget)) return;
+
+    const resetZone = () => {
+      if (zone === 'sidebar') {
+        trashDepthRef.current = 0;
+        setIsTrashOver(false);
+      } else {
+        toolbarTrashDepthRef.current = 0;
+        setIsToolbarTrashOver(false);
+      }
+    };
+
+    if (nextTarget && !e.currentTarget.contains(nextTarget)) {
+      resetZone();
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const hasCoords = e.clientX !== 0 || e.clientY !== 0;
+    const outsideBox =
+      !hasCoords ||
+      e.clientX <= rect.left ||
+      e.clientX >= rect.right ||
+      e.clientY <= rect.top ||
+      e.clientY >= rect.bottom;
+
+    const depthRef = zone === 'sidebar' ? trashDepthRef : toolbarTrashDepthRef;
+    depthRef.current = Math.max(0, depthRef.current - 1);
+    if (outsideBox || depthRef.current === 0) {
+      resetZone();
+    }
+  };
+
+  const handleTrashDrop = (e: React.DragEvent<HTMLElement>) => {
+    if (!isSlideDragEvent(e.dataTransfer, draggingSlideIdRef.current)) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const targetSlideId = readSlideDragId(e.dataTransfer, draggingSlideIdRef.current);
+    resetSlideDragState();
+
+    if (!targetSlideId) return;
+
+    // Prevent accidental double deletion from rapid duplicate drop events
+    const now = Date.now();
+    if (
+      lastDropDeleteRef.current.id === targetSlideId &&
+      now - lastDropDeleteRef.current.ts < 300
+    ) {
+      return;
+    }
+    lastDropDeleteRef.current = {id: targetSlideId, ts: now};
+
+    handleDeleteSlideById(targetSlideId);
   };
 
   const moveSlide = (from: number, to: number) => {
@@ -366,8 +550,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
     setSaving(true);
     try {
       await onSave(draft);
-      setStatusMessage('Đã lưu bài giảng thành công.');
-      setTimeout(() => setStatusMessage(null), 3000);
+      showTransientStatus('Đã lưu bài giảng thành công.', false);
     } finally {
       setSaving(false);
     }
@@ -567,13 +750,31 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => handleDeleteSlide(selectedIdx)}
+              onClick={() => activeSlide && handleDeleteSlideById(activeSlide.id)}
+              onDragEnter={(e) => handleTrashDragEnter(e, 'toolbar')}
+              onDragOver={(e) => handleTrashDragOver(e, 'toolbar')}
+              onDragLeave={(e) => handleTrashDragLeave(e, 'toolbar')}
+              onDrop={handleTrashDrop}
               disabled={draft.slides.length <= 1}
-              title="Xóa slide đang chọn"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-35 border-l border-slate-200 whitespace-nowrap"
+              data-testid="toolbar-trash-dropzone"
+              data-drag-over={isToolbarTrashOver ? 'true' : 'false'}
+              title="Xóa slide đang chọn hoặc kéo slide vào đây để xóa"
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold border-l transition-colors whitespace-nowrap disabled:opacity-35 ${
+                isToolbarTrashOver
+                  ? 'bg-rose-600 text-white border-rose-600'
+                  : draggingSlideId && draft.slides.length > 1
+                    ? 'bg-rose-50 text-rose-700 border-rose-300 ring-2 ring-inset ring-rose-400/60'
+                    : 'text-rose-600 hover:bg-rose-50 border-slate-200'
+              }`}
             >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span className="hidden xl:inline">Xóa</span>
+              <Trash2
+                className={`w-3.5 h-3.5 pointer-events-none transition-transform ${
+                  isToolbarTrashOver ? '-rotate-12 scale-110' : ''
+                }`}
+              />
+              <span className="hidden xl:inline pointer-events-none">
+                {isToolbarTrashOver ? 'Thả để xóa' : 'Xóa'}
+              </span>
             </button>
           </div>
 
@@ -703,9 +904,28 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
       </div>
 
       {statusMessage && (
-        <div className="bg-emerald-50 border-b border-emerald-200 px-4 py-2 text-sm text-emerald-900 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
-          {statusMessage}
+        <div
+          role="status"
+          className="bg-emerald-50 border-b border-emerald-200 px-4 py-2 text-sm text-emerald-900 flex flex-wrap items-center justify-between gap-2"
+        >
+          <span className="inline-flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
+            {statusMessage}
+          </span>
+          {statusCanUndo && history.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                handleUndo();
+                setStatusMessage(null);
+                setStatusCanUndo(false);
+              }}
+              className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+              Hoàn tác
+            </button>
+          )}
         </div>
       )}
 
@@ -755,89 +975,163 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
           </div>
 
           <div className="flex-1 overflow-y-auto studio-scroll p-2.5 space-y-2">
-            {draft.slides.map((s, idx) => (
-              <div
-                key={s.id}
-                draggable
-                onDragStart={() => setDragSlideIdx(idx)}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={() => {
-                  if (dragSlideIdx !== null && dragSlideIdx !== idx) {
-                    moveSlide(dragSlideIdx, idx);
-                  }
-                  setDragSlideIdx(null);
-                }}
-                onClick={() => setSelectedIdx(idx)}
-                className={`rounded-xl border p-2.5 cursor-pointer transition-colors ${
-                  idx === selectedIdx
-                    ? 'border-[#0284C7] bg-sky-50/70 ring-1 ring-[#0284C7]'
-                    : 'border-slate-200 bg-white hover:border-slate-300'
-                }`}
-              >
-                <div className="flex items-start gap-2">
-                  <GripVertical className="w-4 h-4 text-slate-400 shrink-0 mt-0.5 cursor-grab" />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs font-semibold text-slate-900 truncate">
-                      {idx + 1}. {s.title}
-                    </div>
-                    <div className="text-[15px] text-slate-500 mt-0.5">
-                      {SKILL_SHORT_LABELS[s.skill]}
-                      {s.questions?.length ? ` · ${s.questions.length} câu` : ''}
+            {draft.slides.map((s, idx) => {
+              const isBeingDragged = draggingSlideId === s.id;
+              const isReorderHover = dragOverSlideId === s.id && draggingSlideId !== s.id;
+              return (
+                <div
+                  key={s.id}
+                  draggable
+                  data-slide-id={s.id}
+                  onDragStart={(e) => {
+                    e.stopPropagation();
+                    draggingSlideIdRef.current = s.id;
+                    setDraggingSlideId(s.id);
+                    writeSlideDragData(e.dataTransfer, s.id);
+                  }}
+                  onDragOver={(e) => {
+                    if (!isSlideDragEvent(e.dataTransfer, draggingSlideIdRef.current)) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragOverSlideId !== s.id) {
+                      setDragOverSlideId(s.id);
+                    }
+                  }}
+                  onDragLeave={(e) => {
+                    const nextTarget = e.relatedTarget as Node | null;
+                    if (nextTarget && e.currentTarget.contains(nextTarget)) return;
+                    if (dragOverSlideId === s.id) setDragOverSlideId(null);
+                  }}
+                  onDrop={(e) => {
+                    if (!isSlideDragEvent(e.dataTransfer, draggingSlideIdRef.current)) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const sourceId = readSlideDragId(e.dataTransfer, draggingSlideIdRef.current);
+                    resetSlideDragState();
+                    if (!sourceId || sourceId === s.id) return;
+                    const fromIdx = draftRef.current.slides.findIndex((item) => item.id === sourceId);
+                    if (fromIdx !== -1 && fromIdx !== idx) {
+                      moveSlide(fromIdx, idx);
+                    }
+                  }}
+                  onDragEnd={() => resetSlideDragState()}
+                  onClick={() => setSelectedIdx(idx)}
+                  className={`rounded-xl border p-2.5 cursor-pointer transition-colors ${
+                    isBeingDragged
+                      ? 'opacity-55 border-[#2563EB] bg-blue-50/70 ring-2 ring-blue-400/50'
+                      : isReorderHover
+                        ? 'border-[#2563EB] border-dashed bg-sky-50'
+                        : idx === selectedIdx
+                          ? 'border-[#0284C7] bg-sky-50/70 ring-1 ring-[#0284C7]'
+                          : 'border-slate-200 bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <div className="flex items-start gap-2">
+                    <GripVertical className="w-4 h-4 text-slate-400 shrink-0 mt-0.5 cursor-grab active:cursor-grabbing" />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs font-semibold text-slate-900 truncate">
+                        {idx + 1}. {s.title}
+                      </div>
+                      <div className="text-[15px] text-slate-500 mt-0.5">
+                        {SKILL_SHORT_LABELS[s.skill]}
+                        {s.questions?.length ? ` · ${s.questions.length} câu` : ''}
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center justify-end gap-1 mt-2 pt-1.5 border-t border-slate-200/70">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      moveSlide(idx, idx - 1);
-                    }}
-                    disabled={idx === 0}
-                    className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-30"
-                    title="Đưa lên"
-                  >
-                    <ArrowUp className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      moveSlide(idx, idx + 1);
-                    }}
-                    disabled={idx === draft.slides.length - 1}
-                    className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-30"
-                    title="Đưa xuống"
-                  >
-                    <ArrowDown className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDuplicateSlide(idx);
-                    }}
-                    className="p-1 text-slate-500 hover:text-[#0284C7]"
-                    title="Nhân bản slide"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteSlide(idx);
-                    }}
-                    disabled={draft.slides.length <= 1}
-                    className="p-1 text-slate-500 hover:text-rose-600 disabled:opacity-30"
-                    title="Xóa slide"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center justify-end gap-1 mt-2 pt-1.5 border-t border-slate-200/70">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        moveSlide(idx, idx - 1);
+                      }}
+                      disabled={idx === 0}
+                      className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-30"
+                      title="Đưa lên"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        moveSlide(idx, idx + 1);
+                      }}
+                      disabled={idx === draft.slides.length - 1}
+                      className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-30"
+                      title="Đưa xuống"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDuplicateSlide(idx);
+                      }}
+                      className="p-1 text-slate-500 hover:text-[#0284C7]"
+                      title="Nhân bản slide"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteSlideById(s.id);
+                      }}
+                      disabled={draft.slides.length <= 1}
+                      className="p-1 text-slate-500 hover:text-rose-600 disabled:opacity-30"
+                      title="Xóa slide"
+                      aria-label={`Xóa slide ${s.title}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
+          </div>
+
+          {/* Full-Width Drag-to-Trash Drop Target for Slides */}
+          <div className="p-2.5 border-t border-slate-200 bg-slate-50/70">
+            <div
+              role="region"
+              aria-label="Thùng rác xóa slide"
+              data-testid="slide-trash-dropzone"
+              data-drag-active={draggingSlideId ? 'true' : 'false'}
+              data-drag-over={isTrashOver ? 'true' : 'false'}
+              onDragEnter={(e) => handleTrashDragEnter(e, 'sidebar')}
+              onDragOver={(e) => handleTrashDragOver(e, 'sidebar')}
+              onDragLeave={(e) => handleTrashDragLeave(e, 'sidebar')}
+              onDrop={handleTrashDrop}
+              className={`min-h-[60px] w-full rounded-xl border-2 border-dashed px-3 py-2.5 flex items-center justify-center gap-2 text-center transition-colors duration-150 select-none ${
+                draft.slides.length <= 1
+                  ? 'border-slate-200 bg-slate-100/80 text-slate-400'
+                  : isTrashOver
+                    ? 'border-rose-600 bg-rose-600 text-white shadow-md shadow-rose-600/20'
+                    : draggingSlideId
+                      ? 'border-rose-400 bg-rose-50 text-rose-700 ring-2 ring-rose-300/60'
+                      : 'border-slate-300 bg-white text-slate-600 hover:border-rose-300 hover:text-rose-600'
+              }`}
+            >
+              <Trash2
+                className={`w-4 h-4 shrink-0 pointer-events-none transition-transform duration-150 ${
+                  isTrashOver ? '-rotate-12 scale-115' : ''
+                }`}
+              />
+              <span className="text-xs font-semibold pointer-events-none leading-snug">
+                {draft.slides.length <= 1
+                  ? 'Cần ít nhất 1 slide'
+                  : isTrashOver
+                    ? 'Thả để xóa'
+                    : draggingSlideId
+                      ? 'Kéo vào đây để xóa slide'
+                      : 'Kéo slide vào thùng rác để xóa'}
+              </span>
+            </div>
           </div>
         </aside>
         )}

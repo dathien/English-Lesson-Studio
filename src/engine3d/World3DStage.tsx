@@ -5,6 +5,7 @@ import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.j
 import {ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Hand, Move, RotateCcw} from 'lucide-react';
 import {createWorld3DScene} from './SceneManager';
 import type {BuiltWorld3DScene, WorldStageProps} from './types';
+import {resolve3DDropAction} from '../utils/dragToTrash';
 
 function detectSoftwareGl(): boolean {
   try {
@@ -35,20 +36,6 @@ interface ProjectedLabel {
   isSelected: boolean;
 }
 
-function resolveDropAction(draggableId: string, dropZoneId: string): string | null {
-  // Grade 10 Unit 1: Clothes basket -> Washing machine
-  if (draggableId === 'clothes_basket' && dropZoneId === 'washing_machine') return 'clothes_load';
-  // Grade 10 Unit 2: Park litter -> Sorting bins
-  if (draggableId === 'litter_plastic' && dropZoneId === 'bin_recycle') return 'sort_plastic';
-  if (draggableId === 'litter_organic' && dropZoneId === 'bin_organic') return 'sort_organic';
-  if (draggableId === 'litter_can' && dropZoneId === 'bin_recycle') return 'sort_can';
-  // Grade 10 Unit 5: Workbench components -> Device base
-  if (draggableId === 'part_battery' && dropZoneId === 'device_base') return 'mount_battery';
-  if (draggableId === 'part_chip' && dropZoneId === 'device_base') return 'mount_chip';
-  if (draggableId === 'part_sensor' && dropZoneId === 'device_base') return 'mount_sensor';
-  return null;
-}
-
 export const World3DStage: React.FC<WorldStageProps> = ({
   worldDef,
   quality,
@@ -68,6 +55,7 @@ export const World3DStage: React.FC<WorldStageProps> = ({
   const [webglError, setWebglError] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [overDropZoneId, setOverDropZoneId] = useState<string | null>(null);
   const [labels, setLabels] = useState<ProjectedLabel[]>([]);
   const [resetCamTick, setResetCamTick] = useState(0);
 
@@ -323,6 +311,43 @@ export const World3DStage: React.FC<WorldStageProps> = ({
       return null;
     };
 
+    const findMatchedDropZone = (draggedId: string, droppedPos: THREE.Vector3): string | null => {
+      // 1. Check direct raycast onto a matching 3D target object (e.g., bin lid, sides, body)
+      const targetHits = raycaster.intersectObjects(builtScene.interactables, true);
+      for (const hit of targetHits) {
+        const info = findInteractiveRoot(hit.object);
+        if (!info || info.id === draggedId) continue;
+        const zone = builtScene.dropZones.find(
+          (z) => z.id === info.id && z.accepts.includes(draggedId),
+        );
+        if (zone) return zone.id;
+      }
+
+      // 2. Check generous XZ proximity to matching drop zone
+      for (const zone of builtScene.dropZones) {
+        if (!zone.accepts.includes(draggedId)) continue;
+        const distXZ = Math.hypot(droppedPos.x - zone.position.x, droppedPos.z - zone.position.z);
+        if (distXZ <= zone.radius + 1.15) {
+          return zone.id;
+        }
+      }
+      return null;
+    };
+
+    const cancelActive3DDrag = () => {
+      if (!activeDragObj) return;
+      activeDragObj.position.copy(activeDragOrigin);
+      activeDragObj = null;
+      activeDragId = null;
+      dropRing.visible = false;
+      dropRing.scale.setScalar(1);
+      dropRingMat.color.set('#10b981');
+      controls.enabled = true;
+      setDraggingId(null);
+      setOverDropZoneId(null);
+      renderer.domElement.style.cursor = 'default';
+    };
+
     const onPointerDown = (e: PointerEvent) => {
       pointerDownPos = {x: e.clientX, y: e.clientY};
       setPointerFromEvent(e);
@@ -339,12 +364,15 @@ export const World3DStage: React.FC<WorldStageProps> = ({
             dragPlane.constant = -Math.max(0.5, activeDragOrigin.y);
             controls.enabled = false;
             setDraggingId(hitInfo.id);
+            setOverDropZoneId(null);
             propsRef.current.onSelectObject(hitInfo.id);
 
             // Show highlight on matching drop zone
             const matchingZone = builtScene.dropZones.find((z) => z.accepts.includes(hitInfo.id));
             if (matchingZone) {
               dropRing.position.set(matchingZone.position.x, 0.08, matchingZone.position.z);
+              dropRing.scale.setScalar(1);
+              dropRingMat.color.set('#10b981');
               dropRing.visible = true;
             }
             return;
@@ -365,6 +393,15 @@ export const World3DStage: React.FC<WorldStageProps> = ({
             THREE.MathUtils.clamp(dragHitPoint.z, -7, 7)
           );
         }
+        const matched = findMatchedDropZone(activeDragId, activeDragObj.position);
+        setOverDropZoneId(matched);
+        if (matched) {
+          dropRing.scale.setScalar(1.22);
+          dropRingMat.color.set('#22c55e');
+        } else {
+          dropRing.scale.setScalar(1);
+          dropRingMat.color.set('#10b981');
+        }
         renderer.domElement.style.cursor = 'grabbing';
         return;
       }
@@ -384,29 +421,17 @@ export const World3DStage: React.FC<WorldStageProps> = ({
 
     const onPointerUp = (e: PointerEvent) => {
       if (activeDragObj && activeDragId) {
+        setPointerFromEvent(e);
+        raycaster.setFromCamera(pointerNdc, camera);
         const draggedId = activeDragId;
         const droppedPos = activeDragObj.position.clone();
-        let matchedZoneId: string | null = null;
-
-        for (const zone of builtScene.dropZones) {
-          if (!zone.accepts.includes(draggedId)) continue;
-          const distXZ = Math.hypot(droppedPos.x - zone.position.x, droppedPos.z - zone.position.z);
-          if (distXZ <= zone.radius + 0.9) {
-            matchedZoneId = zone.id;
-            break;
-          }
-        }
+        const matchedZoneId = findMatchedDropZone(draggedId, droppedPos);
 
         // Restore visual position cleanly (scene state update will hide/snap as needed)
-        activeDragObj.position.copy(activeDragOrigin);
-        activeDragObj = null;
-        activeDragId = null;
-        dropRing.visible = false;
-        controls.enabled = true;
-        setDraggingId(null);
+        cancelActive3DDrag();
 
         if (matchedZoneId) {
-          const actionId = resolveDropAction(draggedId, matchedZoneId);
+          const actionId = resolve3DDropAction(draggedId, matchedZoneId);
           if (actionId) {
             propsRef.current.onExecuteAction(actionId, {
               objectId: draggedId,
@@ -436,6 +461,8 @@ export const World3DStage: React.FC<WorldStageProps> = ({
     domEl.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', cancelActive3DDrag);
+    window.addEventListener('blur', cancelActive3DDrag);
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
@@ -682,6 +709,8 @@ export const World3DStage: React.FC<WorldStageProps> = ({
       domEl.removeEventListener('webglcontextlost', onContextLost);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', cancelActive3DDrag);
+      window.removeEventListener('blur', cancelActive3DDrag);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       selRingGeo.dispose();
@@ -746,10 +775,18 @@ export const World3DStage: React.FC<WorldStageProps> = ({
 
       {/* Active Drag-Drop Guidance Banner */}
       {draggingId && (
-        <div className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-lg border border-emerald-600 bg-emerald-700 px-4 py-2 text-[15px] font-semibold text-white shadow-lg">
+        <div
+          className={`pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-lg border px-4 py-2 text-[15px] font-semibold text-white shadow-lg transition-colors ${
+            overDropZoneId
+              ? 'border-emerald-500 bg-emerald-600'
+              : 'border-blue-600 bg-blue-700'
+          }`}
+        >
           <span className="inline-flex items-center gap-2">
             <Hand className="h-4 w-4" />
-            Kéo vật thả vào vòng tròn màu xanh lá trên đích đến!
+            {overDropZoneId
+              ? 'Đã vào vùng đích — thả tay để hoàn thành!'
+              : 'Kéo vật thả vào vòng tròn màu xanh lá trên đích đến!'}
           </span>
         </div>
       )}

@@ -53,14 +53,18 @@ export const Simulation2DCanvas: React.FC<Simulation2DCanvasProps> = ({
   const [sliderValue, setSliderValue] = useState<number>(scene.sliderConfig?.defaultValue ?? 50);
   const [assignments, setAssignments] = useState<Record<string, string>>({});
   const [pendingObjectId, setPendingObjectId] = useState<string | null>(null);
+  const [dragOverZoneId, setDragOverZoneId] = useState<string | null>(null);
   const [orderedIds, setOrderedIds] = useState<string[]>([]);
   const [feedback, setFeedback] = useState<{tone: 'good' | 'bad' | 'info'; message: string} | null>(null);
   const [playedIds, setPlayedIds] = useState<string[]>([]);
+  const draggingObjIdRef = React.useRef<string | null>(null);
 
   useEffect(() => {
     setSliderValue(scene.sliderConfig?.defaultValue ?? 50);
     setAssignments({});
     setPendingObjectId(null);
+    setDragOverZoneId(null);
+    draggingObjIdRef.current = null;
     setOrderedIds([]);
     setFeedback(null);
     setPlayedIds([]);
@@ -364,13 +368,34 @@ export const Simulation2DCanvas: React.FC<Simulation2DCanvasProps> = ({
           {hasZoneTask &&
             scene.targetZones?.map((zone) => {
               const assignedHere = scene.objects.filter((o) => assignments[o.id] === zone.id);
+              const isZoneDragOver = dragOverZoneId === zone.id;
               return (
                 <div
                   key={zone.id}
-                  onDragOver={(e) => e.preventDefault()}
+                  onDragEnter={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.dataTransfer.dropEffect = 'move';
+                    setDragOverZoneId(zone.id);
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragOverZoneId !== zone.id) setDragOverZoneId(zone.id);
+                  }}
+                  onDragLeave={(e) => {
+                    const nextTarget = e.relatedTarget as Node | null;
+                    if (nextTarget && e.currentTarget.contains(nextTarget)) return;
+                    if (dragOverZoneId === zone.id) setDragOverZoneId(null);
+                  }}
                   onDrop={(e) => {
                     e.preventDefault();
-                    const draggedId = e.dataTransfer.getData('text/plain');
+                    e.stopPropagation();
+                    const draggedId =
+                      e.dataTransfer.getData('text/plain') || draggingObjIdRef.current;
+                    draggingObjIdRef.current = null;
+                    setDragOverZoneId(null);
                     if (draggedId) assignObjectToZone(draggedId, zone.id);
                   }}
                   onClick={() => {
@@ -382,24 +407,29 @@ export const Simulation2DCanvas: React.FC<Simulation2DCanvasProps> = ({
                     left: `${zone.x}%`,
                     top: `${zone.y}%`,
                     transform: 'translate(-50%, -50%)',
-                    borderColor: zone.accentHex || '#2563eb',
+                    borderColor: isZoneDragOver ? '#059669' : zone.accentHex || '#2563eb',
                   }}
-                  className={`absolute min-w-[145px] max-w-[195px] rounded-xl border-2 border-dashed p-2.5 text-center transition cursor-pointer ${
-                    pendingObjectId
-                      ? 'bg-blue-50/95 ring-2 ring-blue-400/60 scale-[1.02]'
-                      : isDarkTheme
-                        ? 'bg-slate-800/90 text-white'
-                        : 'bg-white/92 text-slate-800'
+                  className={`absolute min-w-[145px] max-w-[195px] rounded-xl border-2 border-dashed p-2.5 text-center transition-colors cursor-pointer ${
+                    isZoneDragOver
+                      ? 'bg-emerald-50 ring-4 ring-emerald-400/50 text-emerald-950 z-20'
+                      : pendingObjectId
+                        ? 'bg-blue-50/95 ring-2 ring-blue-400/60'
+                        : isDarkTheme
+                          ? 'bg-slate-800/90 text-white'
+                          : 'bg-white/92 text-slate-800'
                   }`}
                 >
-                  <div className="text-xs font-extrabold leading-tight" style={{color: zone.accentHex || '#1d4ed8'}}>
-                    {zone.labelEn}
+                  <div
+                    className="pointer-events-none text-xs font-extrabold leading-tight"
+                    style={{color: isZoneDragOver ? '#047857' : zone.accentHex || '#1d4ed8'}}
+                  >
+                    {isZoneDragOver ? 'Thả vào đây' : zone.labelEn}
                   </div>
-                  <div className={`text-[15px] mt-0.5 ${isDarkTheme ? 'text-slate-300' : 'text-slate-600'}`}>
+                  <div className={`pointer-events-none text-[15px] mt-0.5 ${isDarkTheme && !isZoneDragOver ? 'text-slate-300' : 'text-slate-600'}`}>
                     {zone.labelVi}
                   </div>
                   {assignedHere.length > 0 && (
-                    <div className="mt-1.5 flex flex-wrap justify-center gap-1">
+                    <div className="pointer-events-none mt-1.5 flex flex-wrap justify-center gap-1">
                       {assignedHere.map((item) => (
                         <span
                           key={item.id}
@@ -428,8 +458,16 @@ export const Simulation2DCanvas: React.FC<Simulation2DCanvasProps> = ({
                 type="button"
                 draggable={hasZoneTask && !isAssigned}
                 onDragStart={(e) => {
+                  e.stopPropagation();
+                  draggingObjIdRef.current = obj.id;
+                  e.dataTransfer.effectAllowed = 'move';
                   e.dataTransfer.setData('text/plain', obj.id);
                   setPendingObjectId(obj.id);
+                }}
+                onDragEnd={() => {
+                  draggingObjIdRef.current = null;
+                  setDragOverZoneId(null);
+                  setPendingObjectId(null);
                 }}
                 onClick={() => handleObjectTrigger(obj)}
                 style={{
