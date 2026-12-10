@@ -1,0 +1,311 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile with role and optional school/parent linkage",
+      "type": "object",
+      "properties": {
+        "uid": {"type": "string", "minLength": 1, "maxLength": 128},
+        "email": {"type": "string", "format": "email", "maxLength": 200},
+        "displayName": {"type": "string", "minLength": 1, "maxLength": 120},
+        "role": {"type": "string", "enum": ["admin", "teacher", "student", "parent"]},
+        "schoolName": {"type": "string", "maxLength": 180},
+        "photoURL": {"type": "string", "maxLength": 500},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin registry document",
+      "type": "object",
+      "properties": {
+        "uid": {"type": "string", "minLength": 1, "maxLength": 128},
+        "email": {"type": "string", "format": "email", "maxLength": 200},
+        "grantedBy": {"type": "string", "maxLength": 128},
+        "createdAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "Classroom": {
+      "title": "Classroom",
+      "description": "Teacher-managed English class for Grades 10-12 or 1-12",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 128},
+        "name": {"type": "string", "minLength": 1, "maxLength": 100},
+        "grade": {"type": "integer"},
+        "academicYear": {"type": "string", "minLength": 4, "maxLength": 20},
+        "semester": {"type": "string", "enum": ["HK1", "HK2", "CaNam"]},
+        "subject": {"type": "string", "maxLength": 80},
+        "teacherId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "teacherName": {"type": "string", "maxLength": 120},
+        "joinCode": {"type": "string", "minLength": 4, "maxLength": 16},
+        "archived": {"type": "boolean"},
+        "groups": {"type": "array"},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "name", "grade", "academicYear", "semester", "teacherId", "joinCode", "archived", "createdAt", "updatedAt"]
+    },
+    "JoinCodeLookup": {
+      "title": "JoinCodeLookup",
+      "description": "Lookup record mapping a class join code to its classId without exposing class listings",
+      "type": "object",
+      "properties": {
+        "code": {"type": "string", "minLength": 4, "maxLength": 16},
+        "classId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "className": {"type": "string", "maxLength": 100},
+        "grade": {"type": "integer"},
+        "teacherId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "teacherName": {"type": "string", "maxLength": 120},
+        "active": {"type": "boolean"},
+        "createdAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["code", "classId", "teacherId", "active", "createdAt"]
+    },
+    "ClassMember": {
+      "title": "ClassMember",
+      "description": "Student roster record inside a class with optional account and parent linkage",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 128},
+        "classId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "teacherId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "studentCode": {"type": "string", "maxLength": 40},
+        "fullName": {"type": "string", "minLength": 1, "maxLength": 120},
+        "studentUid": {"type": "string", "maxLength": 128},
+        "email": {"type": "string", "maxLength": 200},
+        "groupName": {"type": "string", "maxLength": 60},
+        "parentCode": {"type": "string", "maxLength": 20},
+        "parentUids": {"type": "array"},
+        "notes": {"type": "string", "maxLength": 500},
+        "status": {"type": "string", "enum": ["active", "transferred", "archived"]},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "classId", "teacherId", "fullName", "status", "createdAt", "updatedAt"]
+    },
+    "StudentEnrollment": {
+      "title": "StudentEnrollment",
+      "description": "Scoped enrollment index allowing students and linked parents to query only their own classes",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 128},
+        "classId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "className": {"type": "string", "maxLength": 100},
+        "grade": {"type": "integer"},
+        "teacherId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "teacherName": {"type": "string", "maxLength": 120},
+        "memberId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "studentUid": {"type": "string", "maxLength": 128},
+        "studentName": {"type": "string", "maxLength": 120},
+        "parentUids": {"type": "array"},
+        "joinedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "classId", "teacherId", "memberId", "studentName", "joinedAt"]
+    },
+    "ParentLinkCode": {
+      "title": "ParentLinkCode",
+      "description": "Code allowing a verified parent account to link strictly to their own child",
+      "type": "object",
+      "properties": {
+        "code": {"type": "string", "minLength": 4, "maxLength": 20},
+        "classId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "memberId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "enrollmentId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "studentName": {"type": "string", "maxLength": 120},
+        "teacherId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "active": {"type": "boolean"},
+        "createdAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["code", "classId", "memberId", "enrollmentId", "teacherId", "active", "createdAt"]
+    },
+    "ClassAssignment": {
+      "title": "ClassAssignment",
+      "description": "Assigned lesson, exam, lab, or pronunciation practice with an immutable content snapshot",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 128},
+        "classId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "teacherId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "description": {"type": "string", "maxLength": 1000},
+        "skill": {"type": "string", "maxLength": 40},
+        "sourceType": {"type": "string", "enum": ["lesson", "exam", "lab", "pronunciation", "document"]},
+        "sourceId": {"type": "string", "maxLength": 128},
+        "status": {"type": "string", "enum": ["draft", "published", "closed"]},
+        "maxScore": {"type": "number"},
+        "maxAttempts": {"type": "integer"},
+        "contentSnapshot": {"type": "object"},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "classId", "teacherId", "title", "sourceType", "status", "maxScore", "maxAttempts", "contentSnapshot", "createdAt", "updatedAt"]
+    },
+    "AssignmentSubmission": {
+      "title": "AssignmentSubmission",
+      "description": "Student submission with answers, optional recordings, auto score, and separate teacher grade",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 128},
+        "classId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "assignmentId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "teacherId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "studentUid": {"type": "string", "minLength": 1, "maxLength": 128},
+        "studentName": {"type": "string", "maxLength": 120},
+        "parentUids": {"type": "array"},
+        "attemptNumber": {"type": "integer"},
+        "status": {"type": "string", "enum": ["not_started", "in_progress", "submitted", "late", "pending_grade", "graded", "returned", "retry_requested"]},
+        "maxScore": {"type": "number"},
+        "autoScore": {"type": "number"},
+        "teacherScore": {"type": "number"},
+        "teacherFeedback": {"type": "string", "maxLength": 3000},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "classId", "assignmentId", "teacherId", "studentUid", "studentName", "attemptNumber", "status", "maxScore", "createdAt", "updatedAt"]
+    },
+    "AttendanceSession": {
+      "title": "AttendanceSession",
+      "description": "Attendance sheet for a class lesson with optional QR check-in code",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 128},
+        "classId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "teacherId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "date": {"type": "string", "maxLength": 20},
+        "lessonTitle": {"type": "string", "maxLength": 200},
+        "qrCode": {"type": "string", "maxLength": 32},
+        "qrActive": {"type": "boolean"},
+        "records": {"type": "object"},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "classId", "teacherId", "date", "records", "createdAt", "updatedAt"]
+    },
+    "AttendanceCodeLookup": {
+      "title": "AttendanceCodeLookup",
+      "description": "Time-limited QR attendance check-in token",
+      "type": "object",
+      "properties": {
+        "code": {"type": "string", "minLength": 4, "maxLength": 32},
+        "classId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "sessionId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "teacherId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "expiresAtMs": {"type": "integer"},
+        "active": {"type": "boolean"},
+        "createdAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["code", "classId", "sessionId", "teacherId", "expiresAtMs", "active", "createdAt"]
+    },
+    "TeachingSchedule": {
+      "title": "TeachingSchedule",
+      "description": "Teacher lesson schedule entry linked optionally to a class and lesson",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 128},
+        "teacherId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "classId": {"type": "string", "maxLength": 128},
+        "className": {"type": "string", "maxLength": 100},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "date": {"type": "string", "maxLength": 20},
+        "startTime": {"type": "string", "maxLength": 10},
+        "endTime": {"type": "string", "maxLength": 10},
+        "status": {"type": "string", "enum": ["scheduled", "completed", "rescheduled", "cancelled"]},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "teacherId", "title", "date", "startTime", "endTime", "status", "createdAt", "updatedAt"]
+    },
+    "PronunciationAttempt": {
+      "title": "PronunciationAttempt",
+      "description": "Recorded pronunciation assessment history for a learner",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 128},
+        "userId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "teacherId": {"type": "string", "maxLength": 128},
+        "mode": {"type": "string", "enum": ["word", "sentence", "passage", "free"]},
+        "targetText": {"type": "string", "minLength": 1, "maxLength": 1500},
+        "evaluationType": {"type": "string", "enum": ["ai_pronunciation", "transcript_comparison", "offline_recording"]},
+        "overallScore": {"type": "number"},
+        "createdAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "userId", "mode", "targetText", "evaluationType", "createdAt"]
+    },
+    "RemoteSession": {
+      "title": "RemoteSession",
+      "description": "Live Smart Remote presentation control session",
+      "type": "object",
+      "properties": {
+        "sessionCode": {"type": "string", "minLength": 4, "maxLength": 32},
+        "teacherId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "lessonTitle": {"type": "string", "maxLength": 200},
+        "slideIndex": {"type": "integer"},
+        "totalSlides": {"type": "integer"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["sessionCode", "teacherId", "slideIndex", "totalSlides", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {"$ref": "#/entities/UserProfile"},
+      "description": "Private user profile and role"
+    },
+    "/admins/{uid}": {
+      "schema": {"$ref": "#/entities/AdminRecord"},
+      "description": "Trusted administrator records"
+    },
+    "/joinCodes/{code}": {
+      "schema": {"$ref": "#/entities/JoinCodeLookup"},
+      "description": "Direct-lookup class join codes"
+    },
+    "/parentCodes/{code}": {
+      "schema": {"$ref": "#/entities/ParentLinkCode"},
+      "description": "Direct-lookup parent-child linking codes"
+    },
+    "/attendanceCodes/{code}": {
+      "schema": {"$ref": "#/entities/AttendanceCodeLookup"},
+      "description": "Time-limited QR attendance check-in tokens"
+    },
+    "/studentEnrollments/{enrollmentId}": {
+      "schema": {"$ref": "#/entities/StudentEnrollment"},
+      "description": "Student and parent scoped class enrollment records"
+    },
+    "/classes/{classId}": {
+      "schema": {"$ref": "#/entities/Classroom"},
+      "description": "Teacher-managed classrooms"
+    },
+    "/classes/{classId}/members/{memberId}": {
+      "schema": {"$ref": "#/entities/ClassMember"},
+      "description": "Students enrolled in a classroom"
+    },
+    "/classes/{classId}/assignments/{assignmentId}": {
+      "schema": {"$ref": "#/entities/ClassAssignment"},
+      "description": "Assignments scoped to a classroom"
+    },
+    "/classes/{classId}/submissions/{submissionId}": {
+      "schema": {"$ref": "#/entities/AssignmentSubmission"},
+      "description": "Student submissions and teacher grades scoped to a classroom"
+    },
+    "/classes/{classId}/attendance/{sessionId}": {
+      "schema": {"$ref": "#/entities/AttendanceSession"},
+      "description": "Class attendance sessions"
+    },
+    "/teachingSchedules/{scheduleId}": {
+      "schema": {"$ref": "#/entities/TeachingSchedule"},
+      "description": "Teacher lesson schedule"
+    },
+    "/pronunciationAttempts/{attemptId}": {
+      "schema": {"$ref": "#/entities/PronunciationAttempt"},
+      "description": "Pronunciation practice and assessment logs"
+    },
+    "/remoteSessions/{sessionCode}": {
+      "schema": {"$ref": "#/entities/RemoteSession"},
+      "description": "Smart Remote presentation sync sessions"
+    }
+  }
+}

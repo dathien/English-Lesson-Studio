@@ -29,6 +29,7 @@ import {
   startLocalMicRecording,
   type MicRecordingSession,
 } from '../../../services/labAudioService';
+import {AIPronunciationWidget} from '../../pronunciation/AIPronunciationWidget';
 
 interface PronunciationLabEngineProps {
   simulation: PronunciationSimulation;
@@ -640,6 +641,19 @@ export const PronunciationLabEngine: React.FC<PronunciationLabEngineProps> = ({
             </div>
           )}
         </div>
+      )}
+
+      {/* 1b. Integrated AI Pronunciation Assessment & Free Practice */}
+      {activePose && (
+        <AIPronunciationWidget
+          initialMode="sentence"
+          initialText={activePose.sampleSentence || activePose.sampleWords[0]?.word || ''}
+          initialIpa={activePose.phoneme}
+          initialMeaningVi={activePose.nameVi}
+          initialAccent={accent}
+          allowFreePractice
+          showMinimalPairs
+        />
       )}
 
       {/* 2. Minimal Pairs Trainer (when present) */}

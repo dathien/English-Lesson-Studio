@@ -12,10 +12,12 @@ import {
   Headphones,
   Layers,
   Mic,
+  Package,
   PenTool,
   Play,
   Printer,
   Search,
+  Send,
   Sparkles,
   Trash2,
   Upload,
@@ -29,6 +31,8 @@ import {
   exportLessonToWord,
   printLessonAsPDF,
 } from '../services/exporters';
+import {exportLessonAsScormZip} from '../services/scormExporter';
+import {loadServicePreferences} from '../providers/ServiceConnectionsProvider';
 import {exportLessonAsJson, importLessonFromJsonFile} from '../services/storage';
 
 interface LibraryViewProps {
@@ -40,6 +44,7 @@ interface LibraryViewProps {
   loadingSaved?: boolean;
   onPresent: (lesson: LessonProject) => void;
   onEdit: (lesson: LessonProject) => void;
+  onAssignLesson?: (lesson: LessonProject) => void;
   onCreateNew: () => void;
   onOpenAssessment: () => void;
   onDuplicateToSaved: (lesson: LessonProject) => Promise<void>;
@@ -139,6 +144,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   loadingSaved = false,
   onPresent,
   onEdit,
+  onAssignLesson,
   onCreateNew,
   onOpenAssessment,
   onDuplicateToSaved,
@@ -521,8 +527,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 text-xs text-[#475569]">
-                    <div className="flex items-center gap-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569]">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                       <button
                         type="button"
                         onClick={() => exportLessonToPowerPoint(lesson)}
@@ -552,6 +558,18 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                       </button>
                       <button
                         type="button"
+                        onClick={() => {
+                          const version = loadServicePreferences().defaultScormVersion;
+                          void exportLessonAsScormZip(lesson, version);
+                        }}
+                        className="inline-flex items-center gap-1 font-medium hover:text-[#0891B2]"
+                        title="Xuất gói SCORM (.zip) cho LMS"
+                      >
+                        <Package className="w-3.5 h-3.5" />
+                        SCORM
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => exportLessonAsJson(lesson)}
                         className="font-medium hover:text-[#10B981]"
                         title="Sao lưu tệp dự án"
@@ -560,27 +578,40 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                       </button>
                     </div>
 
-                    {lesson.isSample ? (
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(lesson)}
-                        className={`inline-flex items-center gap-1 font-semibold whitespace-nowrap transition-colors ${
-                          isCopied ? 'text-[#10B981]' : 'text-[#2563EB] hover:underline'
-                        }`}
-                      >
-                        {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                        {isCopied ? 'Đã sao chép' : 'Sao chép bài'}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => onDeleteSaved(lesson.id)}
-                        className="inline-flex items-center gap-1 font-semibold text-rose-600 hover:underline whitespace-nowrap"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        Xóa
-                      </button>
-                    )}
+                    <div className="flex items-center gap-3">
+                      {onAssignLesson && (
+                        <button
+                          type="button"
+                          onClick={() => onAssignLesson(lesson)}
+                          className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800 hover:underline whitespace-nowrap"
+                          title="Giao bài này cho lớp học"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          Giao bài
+                        </button>
+                      )}
+                      {lesson.isSample ? (
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(lesson)}
+                          className={`inline-flex items-center gap-1 font-semibold whitespace-nowrap transition-colors ${
+                            isCopied ? 'text-[#10B981]' : 'text-[#2563EB] hover:underline'
+                          }`}
+                        >
+                          {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                          {isCopied ? 'Đã sao chép' : 'Sao chép bài'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteSaved(lesson.id)}
+                          className="inline-flex items-center gap-1 font-semibold text-rose-600 hover:underline whitespace-nowrap"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Xóa
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </article>

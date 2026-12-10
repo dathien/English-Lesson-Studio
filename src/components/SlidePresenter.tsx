@@ -5,17 +5,21 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Eraser,
   Eye,
   EyeOff,
   FileText,
   HelpCircle,
   Lightbulb,
   ListChecks,
+  Lock,
   Maximize,
   Minimize,
+  MonitorSmartphone,
   Pause,
   Play,
   RotateCcw,
+  Undo2,
   X,
 } from 'lucide-react';
 import type {EducationLevel, LessonProject, SlideThemeId} from '../types/lesson';
@@ -37,6 +41,9 @@ import {SpeakingWidget} from './interactive/SpeakingWidget';
 import {VocabFlashcards} from './interactive/VocabFlashcards';
 import {WritingWidget} from './interactive/WritingWidget';
 import {EmbeddedLabPlayer} from './interactiveLab/EmbeddedLabPlayer';
+import {SmartRemoteModal} from './remote/SmartRemoteModal';
+import {generateShortCode} from '../utils/qrCode';
+import type {RemoteAnnotationStroke, SmartRemoteState} from '../types/classroom';
 
 interface SlidePresenterProps {
   lesson: LessonProject;
@@ -188,6 +195,16 @@ export const SlidePresenter: React.FC<SlidePresenterProps> = ({
   const [timerSec, setTimerSec] = useState(180);
   const [timerRunning, setTimerRunning] = useState(false);
 
+  // English Smart Remote (Real-time mobile control + student work overlay + live annotations)
+  const [remoteCode, setRemoteCode] = useState<string | null>(null);
+  const [remoteModalOpen, setRemoteModalOpen] = useState(false);
+  const [remoteConnected, setRemoteConnected] = useState(false);
+  const [remoteZoom, setRemoteZoom] = useState(1);
+  const [remoteFrozen, setRemoteFrozen] = useState(false);
+  const [remoteStudentImage, setRemoteStudentImage] = useState<string | null>(null);
+  const [remoteAnnotations, setRemoteAnnotations] = useState<RemoteAnnotationStroke[]>([]);
+  const lastAppliedCmdIdRef = useRef<string | null>(null);
+
   const currentSlide = lesson.slides[slideIdx];
   const educationLevel: EducationLevel =
     lesson.educationLevel || getEducationLevelFromGrade(lesson.grade);
@@ -252,6 +269,163 @@ export const SlidePresenter: React.FC<SlidePresenterProps> = ({
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
+
+  // Sync Smart Remote state & receive live commands via WebSocket + SSE fallback
+  const startSmartRemote = useCallback(() => {
+    const code = remoteCode || generateShortCode('RM', 6);
+    setRemoteCode(code);
+    setRemoteModalOpen(true);
+    fetch('/api/remote/sessions', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        sessionCode: code,
+        lessonId: lesson.id,
+        lessonTitle: lesson.title,
+        slideIndex: slideIdx,
+        totalSlides: lesson.slides.length,
+        showAnswers: Boolean(currentSlide && showAnswersSlides[currentSlide.id]),
+        showExplanations: Boolean(currentSlide && showExplanationsSlides[currentSlide.id]),
+        timerRunning,
+        timerSec,
+        zoom: remoteZoom,
+        frozen: remoteFrozen,
+      }),
+    }).catch(() => {});
+  }, [
+    remoteCode,
+    lesson.id,
+    lesson.title,
+    lesson.slides.length,
+    slideIdx,
+    currentSlide,
+    showAnswersSlides,
+    showExplanationsSlides,
+    timerRunning,
+    timerSec,
+    remoteZoom,
+    remoteFrozen,
+  ]);
+
+  useEffect(() => {
+    if (!remoteCode) return;
+    fetch('/api/remote/sessions', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        sessionCode: remoteCode,
+        lessonId: lesson.id,
+        lessonTitle: lesson.title,
+        slideIndex: slideIdx,
+        totalSlides: lesson.slides.length,
+      }),
+    }).catch(() => {});
+  }, [remoteCode, slideIdx, lesson.id, lesson.title, lesson.slides.length]);
+
+  useEffect(() => {
+    if (!remoteCode) return;
+    let closed = false;
+    let ws: WebSocket | null = null;
+    let sse: EventSource | null = null;
+
+    const applyRemoteState = (st: SmartRemoteState) => {
+      setRemoteZoom(st.zoom || 1);
+      setRemoteFrozen(Boolean(st.frozen));
+      setRemoteStudentImage(st.studentImageUrl ?? null);
+      setRemoteAnnotations(Array.isArray(st.annotations) ? st.annotations : []);
+
+      const cmd = st.lastCommand;
+      if (!cmd || cmd.id === lastAppliedCmdIdRef.current) return;
+      lastAppliedCmdIdRef.current = cmd.id;
+
+      if (cmd.type === 'next' || cmd.type === 'prev' || cmd.type === 'goto') {
+        setSlideIdx(Math.max(0, Math.min(lesson.slides.length - 1, st.slideIndex)));
+      } else if (cmd.type === 'toggle_answers') {
+        const sId = lesson.slides[st.slideIndex]?.id;
+        if (sId) setShowAnswersSlides((p) => ({...p, [sId]: st.showAnswers}));
+      } else if (cmd.type === 'toggle_explanations') {
+        const sId = lesson.slides[st.slideIndex]?.id;
+        if (sId) setShowExplanationsSlides((p) => ({...p, [sId]: st.showExplanations}));
+      } else if (cmd.type === 'timer_toggle') {
+        setTimerOpen(true);
+        setTimerRunning(st.timerRunning);
+      } else if (cmd.type === 'timer_reset') {
+        setTimerOpen(true);
+        setTimerRunning(false);
+        setTimerSec(st.timerSec || 180);
+      }
+    };
+
+    const startSse = () => {
+      if (closed || sse) return;
+      try {
+        sse = new EventSource(`/api/remote/sessions/${encodeURIComponent(remoteCode)}/events`);
+        sse.onopen = () => setRemoteConnected(true);
+        sse.onmessage = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.data);
+            if (parsed?.type === 'state' && parsed.state) {
+              setRemoteConnected(true);
+              applyRemoteState(parsed.state as SmartRemoteState);
+            }
+          } catch {
+            // Ignore malformed message
+          }
+        };
+      } catch {
+        // Ignore SSE init failure
+      }
+    };
+
+    try {
+      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(
+        `${proto}//${window.location.host}/ws/remote?session=${encodeURIComponent(remoteCode)}`,
+      );
+      ws.onopen = () => setRemoteConnected(true);
+      ws.onmessage = (ev) => {
+        try {
+          const parsed = JSON.parse(String(ev.data));
+          if (parsed?.type === 'state' && parsed.state) {
+            setRemoteConnected(true);
+            applyRemoteState(parsed.state as SmartRemoteState);
+          }
+        } catch {
+          // Ignore
+        }
+      };
+      ws.onerror = () => startSse();
+      ws.onclose = () => {
+        if (!closed) startSse();
+      };
+    } catch {
+      startSse();
+    }
+
+    return () => {
+      closed = true;
+      ws?.close();
+      sse?.close();
+    };
+  }, [remoteCode, lesson.slides]);
+
+  const sendRemoteHostAction = useCallback(
+    (type: 'clear_annotations' | 'return_lesson') => {
+      if (type === 'clear_annotations') setRemoteAnnotations([]);
+      if (type === 'return_lesson') {
+        setRemoteStudentImage(null);
+        setRemoteAnnotations([]);
+        setRemoteFrozen(false);
+      }
+      if (!remoteCode) return;
+      fetch(`/api/remote/sessions/${encodeURIComponent(remoteCode)}/command`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({type}),
+      }).catch(() => {});
+    },
+    [remoteCode],
+  );
 
   const toggleFullscreen = async () => {
     try {
@@ -465,6 +639,18 @@ export const SlidePresenter: React.FC<SlidePresenterProps> = ({
           >
             <FileText className="w-4 h-4" />
             <span className="hidden xl:inline">Notes</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={startSmartRemote}
+            className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+              remoteCode ? 'border-emerald-400 bg-emerald-500 text-white' : topBtnClass
+            }`}
+            title="Điều khiển trình chiếu từ điện thoại bằng mã QR"
+          >
+            <MonitorSmartphone className="w-4 h-4" />
+            <span className="hidden xl:inline">{remoteCode ? `ĐT: ${remoteCode}` : 'Điều khiển ĐT'}</span>
           </button>
 
           <button
@@ -979,6 +1165,202 @@ export const SlidePresenter: React.FC<SlidePresenterProps> = ({
           </div>
         )}
       </footer>
+
+      {/* Live Remote Annotations Overlay (when drawing over regular slides without student image) */}
+      {!remoteStudentImage && remoteAnnotations.length > 0 && (
+        <div className="pointer-events-none fixed inset-0 z-[55]">
+          <svg
+            viewBox="0 0 1000 562"
+            preserveAspectRatio="none"
+            className="w-full h-full"
+          >
+            {remoteAnnotations.map((st) => {
+              if (st.tool === 'circle' && st.points.length >= 2) {
+                const p0 = st.points[0];
+                const p1 = st.points[st.points.length - 1];
+                return (
+                  <ellipse
+                    key={st.id}
+                    cx={((p0.x + p1.x) / 2) * 1000}
+                    cy={((p0.y + p1.y) / 2) * 562}
+                    rx={Math.max(8, (Math.abs(p1.x - p0.x) / 2) * 1000)}
+                    ry={Math.max(8, (Math.abs(p1.y - p0.y) / 2) * 562)}
+                    fill="none"
+                    stroke={st.color}
+                    strokeWidth={st.width}
+                  />
+                );
+              }
+              if (st.tool === 'underline' && st.points.length >= 2) {
+                const p0 = st.points[0];
+                const p1 = st.points[st.points.length - 1];
+                return (
+                  <line
+                    key={st.id}
+                    x1={p0.x * 1000}
+                    y1={p0.y * 562}
+                    x2={p1.x * 1000}
+                    y2={p0.y * 562}
+                    stroke={st.color}
+                    strokeWidth={st.width}
+                    strokeLinecap="round"
+                  />
+                );
+              }
+              return (
+                <polyline
+                  key={st.id}
+                  fill="none"
+                  stroke={st.color}
+                  strokeWidth={st.width}
+                  strokeOpacity={st.tool === 'highlight' ? 0.45 : 1}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  points={st.points
+                    .map((p) => `${(p.x * 1000).toFixed(1)},${(p.y * 562).toFixed(1)}`)
+                    .join(' ')}
+                />
+              );
+            })}
+          </svg>
+          <button
+            type="button"
+            onClick={() => sendRemoteHostAction('clear_annotations')}
+            className="pointer-events-auto fixed bottom-16 right-5 inline-flex items-center gap-1.5 rounded-xl bg-slate-900/90 px-3.5 py-2 text-xs font-bold text-white shadow-lg"
+          >
+            <Eraser className="w-4 h-4" />
+            Xóa nét chú thích
+          </button>
+        </div>
+      )}
+
+      {/* Projected Student Work Overlay with Live Mobile Annotations & Zoom */}
+      {remoteStudentImage && (
+        <div className="fixed inset-0 z-[60] bg-slate-950/95 flex flex-col">
+          <div className="flex items-center justify-between gap-3 px-5 py-3 bg-slate-900 border-b border-slate-800 text-white">
+            <div className="flex items-center gap-2 font-bold text-sm">
+              <MonitorSmartphone className="w-4 h-4 text-emerald-400" />
+              Bài làm học sinh chiếu từ điện thoại
+              {remoteFrozen && (
+                <span className="inline-flex items-center gap-1 rounded-lg bg-rose-600/30 border border-rose-400/50 px-2 py-0.5 text-xs text-rose-200">
+                  <Lock className="w-3 h-3" /> Đang đóng băng
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              {remoteAnnotations.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => sendRemoteHostAction('clear_annotations')}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-700"
+                >
+                  <Eraser className="w-4 h-4" />
+                  Xóa chú thích
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => sendRemoteHostAction('return_lesson')}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#1E40AF]"
+              >
+                <Undo2 className="w-4 h-4" />
+                Quay lại bài giảng
+              </button>
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 flex items-center justify-center p-4 overflow-hidden">
+            <div
+              className="relative max-w-full max-h-full aspect-video transition-transform duration-150"
+              style={{transform: `scale(${remoteZoom})`}}
+            >
+              <img
+                src={remoteStudentImage}
+                alt="Bài làm của học sinh"
+                className="w-full h-full object-contain rounded-xl"
+              />
+              <svg
+                viewBox="0 0 1000 562"
+                preserveAspectRatio="none"
+                className="absolute inset-0 w-full h-full pointer-events-none"
+              >
+                {remoteAnnotations.map((st) => {
+                  if (st.tool === 'circle' && st.points.length >= 2) {
+                    const p0 = st.points[0];
+                    const p1 = st.points[st.points.length - 1];
+                    return (
+                      <ellipse
+                        key={st.id}
+                        cx={((p0.x + p1.x) / 2) * 1000}
+                        cy={((p0.y + p1.y) / 2) * 562}
+                        rx={Math.max(8, (Math.abs(p1.x - p0.x) / 2) * 1000)}
+                        ry={Math.max(8, (Math.abs(p1.y - p0.y) / 2) * 562)}
+                        fill="none"
+                        stroke={st.color}
+                        strokeWidth={st.width}
+                      />
+                    );
+                  }
+                  if (st.tool === 'underline' && st.points.length >= 2) {
+                    const p0 = st.points[0];
+                    const p1 = st.points[st.points.length - 1];
+                    return (
+                      <line
+                        key={st.id}
+                        x1={p0.x * 1000}
+                        y1={p0.y * 562}
+                        x2={p1.x * 1000}
+                        y2={p0.y * 562}
+                        stroke={st.color}
+                        strokeWidth={st.width}
+                        strokeLinecap="round"
+                      />
+                    );
+                  }
+                  return (
+                    <polyline
+                      key={st.id}
+                      fill="none"
+                      stroke={st.color}
+                      strokeWidth={st.width}
+                      strokeOpacity={st.tool === 'highlight' ? 0.45 : 1}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      points={st.points
+                        .map((p) => `${(p.x * 1000).toFixed(1)},${(p.y * 562).toFixed(1)}`)
+                        .join(' ')}
+                    />
+                  );
+                })}
+              </svg>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Smart Remote Pairing QR Modal */}
+      {remoteModalOpen && remoteCode && (
+        <SmartRemoteModal
+          sessionCode={remoteCode}
+          connected={remoteConnected}
+          hasStudentImage={Boolean(remoteStudentImage)}
+          annotationCount={remoteAnnotations.length}
+          onClearAnnotations={() => sendRemoteHostAction('clear_annotations')}
+          onReturnToLesson={() => sendRemoteHostAction('return_lesson')}
+          onEndSession={() => {
+            fetch(`/api/remote/sessions/${encodeURIComponent(remoteCode)}`, {method: 'DELETE'}).catch(
+              () => {},
+            );
+            setRemoteCode(null);
+            setRemoteConnected(false);
+            setRemoteModalOpen(false);
+            setRemoteStudentImage(null);
+            setRemoteAnnotations([]);
+            setRemoteFrozen(false);
+          }}
+          onClose={() => setRemoteModalOpen(false)}
+        />
+      )}
     </div>
   );
 };

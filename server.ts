@@ -5,6 +5,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {GoogleGenAI, ThinkingLevel, Type} from '@google/genai';
+import {WebSocketServer, type WebSocket} from 'ws';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -58,6 +59,22 @@ async function createServer() {
     res.json({
       configured: Boolean(client),
       model: MODEL_NAME,
+    });
+  });
+
+  // Optional external service status check (Offline-First, Connection-Later — never exposes secrets)
+  app.get('/api/services/status', (_req, res) => {
+    const geminiConfigured = Boolean(getGeminiClient());
+    const azureConfigured = Boolean(
+      process.env.AZURE_SPEECH_KEY?.trim() && process.env.AZURE_SPEECH_REGION?.trim(),
+    );
+    const azureEnabledOnServer =
+      process.env.AZURE_SPEECH_ENABLED === 'true' && azureConfigured;
+    res.json({
+      ok: true,
+      geminiConfigured,
+      azureConfigured,
+      azureEnabledOnServer,
     });
   });
 
@@ -600,7 +617,460 @@ QUY TẮC BẮT BUỘC:
     }
   });
 
+  // Hybrid AI Pronunciation Assessment (Server-side Gemini multimodal audio + optional Azure adapter)
+  app.post('/api/ai/pronunciation-assess', async (req, res) => {
+    try {
+      const {audioBase64, mimeType, targetText, ipa, accent, mode, durationSec, allowAzureOptIn} =
+        req.body as {
+          audioBase64?: string;
+          mimeType?: string;
+          targetText?: string;
+          ipa?: string;
+          accent?: 'en-GB' | 'en-US';
+          mode?: string;
+          durationSec?: number;
+          allowAzureOptIn?: boolean;
+        };
+
+      if (!audioBase64 || typeof audioBase64 !== 'string' || audioBase64.length < 100) {
+        res.status(400).json({ok: false, error: 'Dữ liệu ghi âm không hợp lệ hoặc quá ngắn.'});
+        return;
+      }
+      if (audioBase64.length > 12 * 1024 * 1024) {
+        res.status(413).json({ok: false, error: 'Tệp ghi âm vượt quá giới hạn dung lượng cho phép.'});
+        return;
+      }
+      if (!targetText || typeof targetText !== 'string' || !targetText.trim()) {
+        res.status(400).json({ok: false, error: 'Thiếu nội dung mẫu để đối chiếu phát âm.'});
+        return;
+      }
+
+      const cleanTarget = targetText.trim().slice(0, 1500);
+      const safeAccent = accent === 'en-US' ? 'en-US' : 'en-GB';
+
+      // Strictly Optional Admin-configured Azure Pronunciation Assessment Adapter
+      // Only active when AZURE_SPEECH_ENABLED=true on server AND explicitly opted-in by admin
+      const azureEnabled = process.env.AZURE_SPEECH_ENABLED === 'true';
+      const azureKey = process.env.AZURE_SPEECH_KEY?.trim();
+      const azureRegion = process.env.AZURE_SPEECH_REGION?.trim();
+      if (azureEnabled && allowAzureOptIn === true && azureKey && azureRegion && (mimeType || '').includes('wav')) {
+        try {
+          const pronConfig = Buffer.from(
+            JSON.stringify({
+              ReferenceText: cleanTarget,
+              GradingSystem: 'HundredMark',
+              Granularity: 'Phoneme',
+              Dimension: 'Comprehensive',
+              EnableProsodyAssessment: true,
+            }),
+          ).toString('base64');
+          const azureResp = await fetch(
+            `https://${encodeURIComponent(azureRegion)}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=${safeAccent}`,
+            {
+              method: 'POST',
+              headers: {
+                'Ocp-Apim-Subscription-Key': azureKey,
+                'Content-Type': 'audio/wav',
+                'Pronunciation-Assessment': pronConfig,
+              },
+              body: Buffer.from(audioBase64, 'base64'),
+            },
+          );
+          if (azureResp.ok) {
+            const az = (await azureResp.json()) as {
+              DisplayText?: string;
+              NBest?: Array<{
+                PronunciationAssessment?: {
+                  AccuracyScore?: number;
+                  FluencyScore?: number;
+                  CompletenessScore?: number;
+                  ProsodyScore?: number;
+                  PronScore?: number;
+                };
+                Words?: Array<{
+                  Word?: string;
+                  PronunciationAssessment?: {AccuracyScore?: number; ErrorType?: string};
+                }>;
+              }>;
+            };
+            const best = az.NBest?.[0];
+            if (best?.PronunciationAssessment) {
+              const pa = best.PronunciationAssessment;
+              res.json({
+                ok: true,
+                provider: 'azure',
+                data: {
+                  heardTranscript: az.DisplayText || '',
+                  overallScore: pa.PronScore ?? pa.AccuracyScore ?? 0,
+                  accuracyScore: pa.AccuracyScore,
+                  fluencyScore: pa.FluencyScore,
+                  completenessScore: pa.CompletenessScore,
+                  prosodyScore: pa.ProsodyScore,
+                  words: (best.Words || []).map((w) => {
+                    const sc = w.PronunciationAssessment?.AccuracyScore ?? 0;
+                    const errType = w.PronunciationAssessment?.ErrorType || 'None';
+                    const status =
+                      errType === 'Omission'
+                        ? 'missing'
+                        : errType === 'Insertion'
+                          ? 'extra'
+                          : sc >= 80
+                            ? 'good'
+                            : sc >= 60
+                              ? 'practice'
+                              : 'fix';
+                    return {
+                      word: w.Word || '',
+                      status,
+                      score: sc,
+                      tipVi:
+                        status === 'good'
+                          ? ''
+                          : status === 'missing'
+                            ? 'Bỏ sót từ này khi đọc.'
+                            : status === 'extra'
+                              ? 'Đọc thừa từ này.'
+                              : 'Cần luyện phát âm rõ nguyên âm/phụ âm và âm cuối.',
+                    };
+                  }),
+                  strengthsVi: ['Đã hoàn tất đánh giá phát âm chuyên sâu từ bản ghi âm.'],
+                  improvementsVi: ['Luyện đọc chậm lại các từ có mức "Cần sửa" hoặc "Cần luyện thêm".'],
+                  summaryVi: 'Đánh giá phát âm hoàn tất qua dịch vụ chuyên sâu.',
+                },
+              });
+              return;
+            }
+          }
+        } catch {
+          // Fall through cleanly to Gemini multimodal assessment
+        }
+      }
+
+      // Default Tier 3: Free-tier Gemini Multimodal Audio Pronunciation Assessment
+      const ai = getGeminiClient();
+      if (!ai) {
+        res.status(503).json({
+          ok: false,
+          unavailable: true,
+          error: 'Dịch vụ đánh giá phát âm AI trực tuyến hiện chưa sẵn sàng.',
+        });
+        return;
+      }
+
+      const audioPart = {
+        inlineData: {
+          mimeType: mimeType && mimeType.startsWith('audio/') ? mimeType : 'audio/webm',
+          data: audioBase64,
+        },
+      };
+
+      const prompt = `Bạn là giám khảo và chuyên gia ngữ âm Tiếng Anh THPT Việt Nam (giọng chuẩn mục tiêu: ${safeAccent === 'en-GB' ? 'Anh-Anh (UK)' : 'Anh-Mỹ (US)'}).
+Hãy NGHE KỸ đoạn âm thanh đính kèm của học sinh và đánh giá TRUNG THỰC khả năng phát âm so với nội dung mẫu sau:
+- Chế độ luyện: ${mode || 'sentence'}
+- Nội dung mẫu (Target text): "${cleanTarget}"
+${ipa ? `- Phiên âm IPA tham khảo: ${ipa}` : ''}
+- Thời lượng bản ghi: ${Number(durationSec || 0).toFixed(1)} giây
+
+NGUYÊN TẮC BẮT BUỘC:
+1. Chỉ chấm điểm dựa trên những gì THỰC SỰ NGHE ĐƯỢC trong tệp âm thanh. Nếu âm thanh không có tiếng nói rõ ràng hoặc nói nội dung hoàn toàn khác, chấm điểm thấp trung thực và giải thích rõ.
+2. Ghi lại chính xác những gì bạn nghe được vào heardTranscript.
+3. Đánh giá thang 0–100 cho: overallScore, accuracyScore (độ chính xác âm/âm cuối), fluencyScore (độ trôi chảy), completenessScore (độ đầy đủ so với văn bản mẫu), prosodyScore (trọng âm & ngữ điệu).
+4. Với từng từ trong targetText (và từ thừa nếu có), trả status: "good" (>=80), "practice" (60–79), "fix" (<60), "missing" (bỏ sót), hoặc "extra" (đọc thừa). Với các từ chưa tốt, chỉ rõ lỗi âm vị (ví dụ: thiếu âm cuối /s/, /t/, /d/, /ed/, sai trọng âm, nhầm /θ/–/s/...) trong phonemeIssue và hướng dẫn cách đặt môi/lưỡi ngắn gọn bằng tiếng Việt trong tipVi.
+5. Trả lời 100% bằng tiếng Việt rõ ràng, thân thiện, mang tính sư phạm cho strengthsVi, improvementsVi và summaryVi.`;
+
+      const response = await ai.models.generateContent({
+        model: MODEL_NAME,
+        contents: {parts: [audioPart, {text: prompt}]},
+        config: {
+          thinkingConfig: {thinkingLevel: ThinkingLevel.LOW},
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            required: ['heardTranscript', 'overallScore', 'accuracyScore', 'completenessScore', 'words', 'summaryVi'],
+            properties: {
+              heardTranscript: {type: Type.STRING},
+              overallScore: {type: Type.NUMBER},
+              accuracyScore: {type: Type.NUMBER},
+              fluencyScore: {type: Type.NUMBER},
+              completenessScore: {type: Type.NUMBER},
+              prosodyScore: {type: Type.NUMBER},
+              words: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    word: {type: Type.STRING},
+                    status: {type: Type.STRING},
+                    score: {type: Type.NUMBER},
+                    phonemeIssue: {type: Type.STRING},
+                    tipVi: {type: Type.STRING},
+                  },
+                },
+              },
+              strengthsVi: {type: Type.ARRAY, items: {type: Type.STRING}},
+              improvementsVi: {type: Type.ARRAY, items: {type: Type.STRING}},
+              summaryVi: {type: Type.STRING},
+            },
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{}').trim());
+      res.json({ok: true, provider: 'gemini', data: parsed});
+    } catch (err) {
+      const info = classifyGeminiError(err);
+      res.status(info.status).json({ok: false, error: info.message});
+    }
+  });
+
+  // ============================================================================
+  // English Smart Remote: Real-time Presentation Control (WebSocket + SSE + REST)
+  // ============================================================================
+  interface RemoteRoomState {
+    sessionCode: string;
+    teacherId: string;
+    lessonId?: string;
+    lessonTitle: string;
+    slideIndex: number;
+    totalSlides: number;
+    showAnswers: boolean;
+    showExplanations: boolean;
+    timerRunning: boolean;
+    timerSec: number;
+    zoom: number;
+    frozen: boolean;
+    studentImageUrl: string | null;
+    annotations: Array<{
+      id: string;
+      tool: string;
+      color: string;
+      width: number;
+      points: Array<{x: number; y: number}>;
+    }>;
+    lastCommand?: {id: string; type: string; value?: number; ts: number};
+    updatedAtMs: number;
+  }
+
+  const remoteRooms = new Map<string, RemoteRoomState>();
+  const remoteWsClients = new Map<string, Set<WebSocket>>();
+  const remoteSseClients = new Map<string, Set<express.Response>>();
+
+  const pruneOldRooms = () => {
+    const cutoff = Date.now() - 6 * 60 * 60 * 1000;
+    for (const [code, room] of remoteRooms.entries()) {
+      if (room.updatedAtMs < cutoff) {
+        remoteRooms.delete(code);
+        remoteWsClients.delete(code);
+        remoteSseClients.delete(code);
+      }
+    }
+  };
+
+  const broadcastRemoteRoom = (code: string, state: RemoteRoomState) => {
+    const serialized = JSON.stringify({type: 'state', state});
+    const wsSet = remoteWsClients.get(code);
+    if (wsSet) {
+      for (const client of wsSet) {
+        if (client.readyState === 1) {
+          client.send(serialized);
+        }
+      }
+    }
+    const sseSet = remoteSseClients.get(code);
+    if (sseSet) {
+      for (const resStream of sseSet) {
+        resStream.write(`data: ${serialized}\n\n`);
+      }
+    }
+  };
+
+  app.post('/api/remote/sessions', (req, res) => {
+    pruneOldRooms();
+    const body = req.body as Partial<RemoteRoomState>;
+    const code = String(body.sessionCode || '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]/g, '')
+      .slice(0, 24);
+    if (code.length < 4) {
+      res.status(400).json({ok: false, error: 'Mã phiên điều khiển không hợp lệ.'});
+      return;
+    }
+    const prev = remoteRooms.get(code);
+    const next: RemoteRoomState = {
+      sessionCode: code,
+      teacherId: String(body.teacherId || prev?.teacherId || 'teacher'),
+      lessonId: body.lessonId ?? prev?.lessonId,
+      lessonTitle: String(body.lessonTitle || prev?.lessonTitle || 'Bài giảng trình chiếu').slice(0, 200),
+      slideIndex: Math.max(0, Number(body.slideIndex ?? prev?.slideIndex ?? 0)),
+      totalSlides: Math.max(1, Number(body.totalSlides ?? prev?.totalSlides ?? 1)),
+      showAnswers: Boolean(body.showAnswers ?? prev?.showAnswers ?? false),
+      showExplanations: Boolean(body.showExplanations ?? prev?.showExplanations ?? false),
+      timerRunning: Boolean(body.timerRunning ?? prev?.timerRunning ?? false),
+      timerSec: Math.max(0, Number(body.timerSec ?? prev?.timerSec ?? 180)),
+      zoom: Math.min(2.5, Math.max(0.75, Number(body.zoom ?? prev?.zoom ?? 1))),
+      frozen: Boolean(body.frozen ?? prev?.frozen ?? false),
+      studentImageUrl:
+        body.studentImageUrl !== undefined ? body.studentImageUrl : (prev?.studentImageUrl ?? null),
+      annotations: Array.isArray(body.annotations) ? body.annotations : (prev?.annotations ?? []),
+      lastCommand: body.lastCommand ?? prev?.lastCommand,
+      updatedAtMs: Date.now(),
+    };
+    remoteRooms.set(code, next);
+    broadcastRemoteRoom(code, next);
+    res.json({ok: true, state: next});
+  });
+
+  app.get('/api/remote/sessions/:code', (req, res) => {
+    const code = String(req.params.code || '').toUpperCase();
+    const room = remoteRooms.get(code);
+    if (!room) {
+      res.status(404).json({ok: false, error: 'Không tìm thấy phiên trình chiếu hoặc phiên đã kết thúc.'});
+      return;
+    }
+    res.json({ok: true, state: room});
+  });
+
+  app.post('/api/remote/sessions/:code/command', (req, res) => {
+    const code = String(req.params.code || '').toUpperCase();
+    const room = remoteRooms.get(code);
+    if (!room) {
+      res.status(404).json({ok: false, error: 'Phiên trình chiếu không còn hoạt động.'});
+      return;
+    }
+    const body = req.body as {
+      type?: string;
+      value?: number;
+      studentImageUrl?: string | null;
+      stroke?: RemoteRoomState['annotations'][number];
+    };
+    const now = Date.now();
+    const cmdId = `cmd_${now}_${Math.random().toString(36).slice(2, 6)}`;
+
+    switch (body.type) {
+      case 'next':
+        room.slideIndex = Math.min(room.totalSlides - 1, room.slideIndex + 1);
+        break;
+      case 'prev':
+        room.slideIndex = Math.max(0, room.slideIndex - 1);
+        break;
+      case 'goto':
+        if (typeof body.value === 'number') {
+          room.slideIndex = Math.max(0, Math.min(room.totalSlides - 1, Math.round(body.value)));
+        }
+        break;
+      case 'toggle_answers':
+        room.showAnswers = !room.showAnswers;
+        break;
+      case 'toggle_explanations':
+        room.showExplanations = !room.showExplanations;
+        break;
+      case 'timer_toggle':
+        room.timerRunning = !room.timerRunning;
+        break;
+      case 'timer_reset':
+        room.timerRunning = false;
+        room.timerSec = typeof body.value === 'number' ? Math.max(10, Math.round(body.value)) : 180;
+        break;
+      case 'zoom':
+        if (typeof body.value === 'number') {
+          room.zoom = Math.min(2.5, Math.max(0.75, Number(body.value.toFixed(2))));
+        }
+        break;
+      case 'freeze_toggle':
+        room.frozen = !room.frozen;
+        break;
+      case 'student_image':
+        if (typeof body.studentImageUrl === 'string' && body.studentImageUrl.length <= 10 * 1024 * 1024) {
+          room.studentImageUrl = body.studentImageUrl;
+          room.annotations = [];
+          room.frozen = false;
+        }
+        break;
+      case 'add_stroke':
+        if (body.stroke && Array.isArray(body.stroke.points)) {
+          room.annotations = [...room.annotations.slice(-80), body.stroke];
+        }
+        break;
+      case 'clear_annotations':
+        room.annotations = [];
+        break;
+      case 'return_lesson':
+        room.studentImageUrl = null;
+        room.annotations = [];
+        room.frozen = false;
+        break;
+      default:
+        break;
+    }
+
+    room.lastCommand = {id: cmdId, type: String(body.type || ''), value: body.value, ts: now};
+    room.updatedAtMs = now;
+    broadcastRemoteRoom(code, room);
+    res.json({ok: true, state: room});
+  });
+
+  app.get('/api/remote/sessions/:code/events', (req, res) => {
+    const code = String(req.params.code || '').toUpperCase();
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders();
+
+    if (!remoteSseClients.has(code)) remoteSseClients.set(code, new Set());
+    remoteSseClients.get(code)!.add(res);
+
+    const existing = remoteRooms.get(code);
+    if (existing) {
+      res.write(`data: ${JSON.stringify({type: 'state', state: existing})}\n\n`);
+    }
+
+    const heartbeat = setInterval(() => {
+      res.write(': ping\n\n');
+    }, 20000);
+
+    req.on('close', () => {
+      clearInterval(heartbeat);
+      remoteSseClients.get(code)?.delete(res);
+    });
+  });
+
+  app.delete('/api/remote/sessions/:code', (req, res) => {
+    const code = String(req.params.code || '').toUpperCase();
+    remoteRooms.delete(code);
+    res.json({ok: true});
+  });
+
   const httpServer = http.createServer(app);
+  const remoteWss = new WebSocketServer({noServer: true});
+
+  remoteWss.on('connection', (ws, req) => {
+    const parsedUrl = new URL(req.url || '/', `http://localhost:${PORT}`);
+    const code = (parsedUrl.searchParams.get('session') || '').toUpperCase();
+    if (!code) {
+      ws.close();
+      return;
+    }
+    if (!remoteWsClients.has(code)) remoteWsClients.set(code, new Set());
+    remoteWsClients.get(code)!.add(ws);
+
+    const current = remoteRooms.get(code);
+    if (current) {
+      ws.send(JSON.stringify({type: 'state', state: current}));
+    }
+
+    ws.on('close', () => {
+      remoteWsClients.get(code)?.delete(ws);
+    });
+  });
+
+  httpServer.on('upgrade', (req, socket, head) => {
+    if (req.url && req.url.startsWith('/ws/remote')) {
+      remoteWss.handleUpgrade(req, socket, head, (ws) => {
+        remoteWss.emit('connection', ws, req);
+      });
+    }
+  });
+
   const isProd = process.env.NODE_ENV === 'production';
 
   if (!isProd) {

@@ -20,6 +20,7 @@ import {
   PenTool,
   Play,
   Settings,
+  Users,
   X,
 } from 'lucide-react';
 import type {AppSettings, Grade, LessonProject, SkillCategory} from './types/lesson';
@@ -51,6 +52,10 @@ import {OfflineIndicator, PWAInstallButton} from './components/PWAInstallButton'
 import {SettingsView} from './components/SettingsView';
 import {SlideEditor} from './components/SlideEditor';
 import {SlidePresenter} from './components/SlidePresenter';
+import {ClassroomHub} from './components/classroom/ClassroomHub';
+import {AssignLessonModal} from './components/classroom/AssignLessonModal';
+import {SmartRemoteControllerPage} from './components/remote/SmartRemoteControllerPage';
+import type {LessonAssignmentSource} from './types/classroom';
 
 const InteractiveLabHome = lazy(
   () => import('./components/interactiveLab/InteractiveLabHome')
@@ -62,6 +67,7 @@ type ActiveRoute =
   | 'my_lessons'
   | 'interactive_lab'
   | 'assessment'
+  | 'classroom'
   | 'editor'
   | 'guide'
   | 'settings';
@@ -239,6 +245,22 @@ export default function App() {
     lesson: LessonProject;
     startIndex: number;
   } | null>(null);
+  const [assignSource, setAssignSource] = useState<LessonAssignmentSource | null>(null);
+
+  const remoteSessionFromUrl = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('remote')?.trim();
+    return code && code.length >= 4 ? code.toUpperCase() : null;
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('route') === 'classroom') {
+      setRoute('classroom');
+    }
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -370,6 +392,7 @@ export default function App() {
     {id: 'my_lessons', label: 'Bài của tôi', icon: FolderOpen},
     {id: 'interactive_lab', label: 'Thế giới 2D/3D', icon: Box},
     {id: 'assessment', label: 'Soạn đề & Đánh giá', icon: ClipboardCheck},
+    {id: 'classroom', label: 'Lớp học', icon: Users},
     {id: 'guide', label: 'Hướng dẫn', icon: HelpCircle},
   ];
 
@@ -378,6 +401,10 @@ export default function App() {
     setRoute(target);
     setMobileMenuOpen(false);
   };
+
+  if (remoteSessionFromUrl) {
+    return <SmartRemoteControllerPage sessionCode={remoteSessionFromUrl} />;
+  }
 
   return (
     <div className="min-h-screen w-full max-w-full flex flex-col bg-[#F8FAFC] text-[#0F172A]">
@@ -961,6 +988,16 @@ export default function App() {
               onImportedJson={(lesson) => {
                 setSavedLessons((prev) => [lesson, ...prev]);
               }}
+              onAssignLesson={(lesson) =>
+                setAssignSource({
+                  sourceType: 'lesson',
+                  sourceId: lesson.id,
+                  title: lesson.title,
+                  grade: lesson.grade,
+                  skill: lesson.skill,
+                  lesson,
+                })
+              }
             />
           </motion.div>
         )}
@@ -1030,6 +1067,22 @@ export default function App() {
           </motion.div>
         )}
 
+        {route === 'classroom' && (
+          <motion.div
+            key="route-classroom"
+            initial={{opacity: 0, y: 8}}
+            animate={{opacity: 1, y: 0}}
+            transition={{duration: 0.2, ease: [0.16, 1, 0.3, 1]}}
+          >
+            <ClassroomHub
+              allLessons={allLessons}
+              onPresentLesson={(lesson) => setPresentingState({lesson, startIndex: 0})}
+              onRequestAssignSource={(source) => setAssignSource(source)}
+              onOpenSettings={() => setRoute('settings')}
+            />
+          </motion.div>
+        )}
+
         {route === 'editor' && editingLesson && (
           <SlideEditor
             lesson={editingLesson}
@@ -1038,6 +1091,16 @@ export default function App() {
               setEditingLesson(updated);
               setPresentingState({lesson: updated, startIndex: idx});
             }}
+            onAssignLesson={(updated) =>
+              setAssignSource({
+                sourceType: 'lesson',
+                sourceId: updated.id,
+                title: updated.title,
+                grade: updated.grade,
+                skill: updated.skill,
+                lesson: updated,
+              })
+            }
             onBack={() => setRoute('my_lessons')}
           />
         )}
@@ -1106,6 +1169,18 @@ export default function App() {
           initialShowNotes={settings.showTeacherNotesByDefault}
           initialTheme={settings.defaultTheme}
           onExit={() => setPresentingState(null)}
+        />
+      )}
+
+      {/* Global Assign Lesson to Class Modal */}
+      {assignSource && (
+        <AssignLessonModal
+          source={assignSource}
+          onClose={() => setAssignSource(null)}
+          onOpenClassroom={() => {
+            setAssignSource(null);
+            setRoute('classroom');
+          }}
         />
       )}
 

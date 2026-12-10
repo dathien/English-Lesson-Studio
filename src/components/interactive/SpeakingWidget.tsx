@@ -16,6 +16,7 @@ import {
 } from '../../services/storage';
 import {RenderFormattedText} from '../../utils/richText';
 import {stripHtmlToPlainText} from '../../services/documentExportAdapter';
+import {AIPronunciationWidget} from '../pronunciation/AIPronunciationWidget';
 
 interface SpeakingWidgetProps {
   lessonId: string;
@@ -202,7 +203,21 @@ export const SpeakingWidget: React.FC<SpeakingWidgetProps> = ({
           <h4 className="font-semibold text-[#0F4C81]">Nhiệm vụ luyện nói (Speaking Prompt)</h4>
           <div className="leading-relaxed">
             <RenderFormattedText text={task.prompt} />
-          </div>
+            {/* Integrated AI Pronunciation Practice (separate from 6-criterion Speaking Rubric) */}
+        <AIPronunciationWidget
+          initialMode="sentence"
+          initialText={
+            task.sampleDialogue?.[0]?.line ||
+            task.ipaFocus?.[0]?.text ||
+            stripHtmlToPlainText(task.prompt).slice(0, 180)
+          }
+          initialIpa={task.ipaFocus?.[0]?.ipa}
+          allowFreePractice
+          showMinimalPairs={false}
+          compact
+          darkSurface={darkSurface}
+        />
+      </div>
 
           {imageUrl && (
             <figure className="space-y-1.5">
@@ -293,6 +308,21 @@ export const SpeakingWidget: React.FC<SpeakingWidgetProps> = ({
             </div>
           </div>
         )}
+
+        {/* Integrated AI Pronunciation Practice (separate from 6-criterion Speaking Rubric) */}
+        <AIPronunciationWidget
+          initialMode="sentence"
+          initialText={
+            task.sampleDialogue?.[0]?.line ||
+            task.ipaFocus?.[0]?.text ||
+            stripHtmlToPlainText(task.prompt).slice(0, 180)
+          }
+          initialIpa={task.ipaFocus?.[0]?.ipa}
+          allowFreePractice
+          showMinimalPairs={false}
+          compact
+          darkSurface={darkSurface}
+        />
       </div>
 
       {/* Right: Real Voice Recorder + Teacher 6-Criterion Rubric */}

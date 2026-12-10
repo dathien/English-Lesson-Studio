@@ -13,6 +13,7 @@ import {
   Image as ImageIcon,
   Layers,
   Mic,
+  Package,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
@@ -23,6 +24,7 @@ import {
   Printer,
   Redo2,
   Save,
+  Send,
   Trash2,
   Underline,
   Undo2,
@@ -53,6 +55,7 @@ import {
   exportLessonToWord,
   printLessonAsPDF,
 } from '../services/exporters';
+import {exportLessonAsScormZip} from '../services/scormExporter';
 import {TransformationFieldsEditor} from './editor/TransformationFieldsEditor';
 import {inferTransformationMeta} from '../services/sentenceTransformationEngine';
 import {exportLessonAsJson} from '../services/storage';
@@ -76,6 +79,7 @@ interface SlideEditorProps {
   lesson: LessonProject;
   onSave: (updated: LessonProject) => Promise<void>;
   onPresent: (lesson: LessonProject, startIndex: number) => void;
+  onAssignLesson?: (lesson: LessonProject) => void;
   onBack: () => void;
 }
 
@@ -259,6 +263,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
   lesson: initialLesson,
   onSave,
   onPresent,
+  onAssignLesson,
   onBack,
 }) => {
   const [draft, setDraft] = useState<LessonProject>(() => structuredClone(initialLesson));
@@ -872,6 +877,30 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                   type="button"
                   onClick={() => {
                     setExportMenuOpen(false);
+                    void exportLessonAsScormZip(draft, '1.2');
+                    showTransientStatus('Đang xuất gói SCORM 1.2 (.zip)...');
+                  }}
+                  className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-left hover:bg-slate-50 font-medium"
+                >
+                  <Package className="w-4 h-4 text-indigo-600" />
+                  Xuất SCORM 1.2 (.zip)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExportMenuOpen(false);
+                    void exportLessonAsScormZip(draft, '2004');
+                    showTransientStatus('Đang xuất gói SCORM 2004 (.zip)...');
+                  }}
+                  className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-left hover:bg-slate-50 font-medium"
+                >
+                  <Package className="w-4 h-4 text-violet-600" />
+                  Xuất SCORM 2004 (.zip)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExportMenuOpen(false);
                     exportLessonAsJson(draft);
                   }}
                   className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-left hover:bg-slate-50 font-medium"
@@ -882,6 +911,18 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
               </div>
             )}
           </div>
+
+          {onAssignLesson && (
+            <button
+              type="button"
+              onClick={() => onAssignLesson(draft)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 whitespace-nowrap"
+              title="Giao bài học này cho lớp"
+            >
+              <Send className="w-4 h-4" />
+              Giao bài
+            </button>
+          )}
 
           <button
             type="button"
