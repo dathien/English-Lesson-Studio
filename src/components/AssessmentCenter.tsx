@@ -6,6 +6,7 @@ import {
   Play,
   Printer,
   RotateCcw,
+  Send,
   SlidersHorizontal,
 } from 'lucide-react';
 import type {
@@ -39,6 +40,7 @@ interface AssessmentCenterProps {
   allLessons: LessonProject[];
   defaultGrade: Grade;
   onConvertToLesson: (lesson: LessonProject) => void;
+  onAssignLesson?: (lesson: LessonProject) => void;
 }
 
 type ExamMode = 'regular' | 'midterm' | 'final' | 'review' | 'skill';
@@ -55,6 +57,7 @@ export const AssessmentCenter: React.FC<AssessmentCenterProps> = ({
   allLessons,
   defaultGrade,
   onConvertToLesson,
+  onAssignLesson,
 }) => {
   const bank = useMemo(() => {
     const fromLessons = buildQuestionBank(allLessons);
@@ -469,6 +472,17 @@ export const AssessmentCenter: React.FC<AssessmentCenterProps> = ({
                 <Printer className="w-4 h-4" />
                 In / PDF
               </button>
+
+              {onAssignLesson && (
+                <button
+                  type="button"
+                  onClick={() => onAssignLesson(buildLessonFromTest())}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 whitespace-nowrap"
+                >
+                  <Send className="w-4 h-4" />
+                  Giao đề cho lớp
+                </button>
+              )}
 
               <button
                 type="button"

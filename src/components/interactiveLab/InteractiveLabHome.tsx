@@ -15,10 +15,12 @@ import {
   MessageSquare,
   Mic,
   Search,
+  Send,
   Sparkles,
   Star,
 } from 'lucide-react';
 import type {HighSchoolGrade} from '../../types/lesson';
+import type {LessonAssignmentSource} from '../../types/classroom';
 import type {
   GrammarSimulation,
   LabCategory,
@@ -51,6 +53,7 @@ import {InsertToLessonModal} from './InsertToLessonModal';
 
 interface InteractiveLabHomeProps {
   onFullscreenChange?: (isFull: boolean) => void;
+  onAssignSource?: (source: LessonAssignmentSource) => void;
 }
 
 type HubSection = 'worlds_3d' | 'units_2d' | 'grammar' | 'pronunciation' | 'roleplay';
@@ -63,6 +66,7 @@ type ActiveItem =
 
 export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
   onFullscreenChange,
+  onAssignSource,
 }) => {
   const [section, setSection] = useState<HubSection>('worlds_3d');
   const [gradeFilter, setGradeFilter] = useState<'all' | HighSchoolGrade>('all');
@@ -509,6 +513,25 @@ export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
                   >
                     2D
                   </button>
+                  {onAssignSource && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onAssignSource({
+                          sourceType: 'lab',
+                          sourceId: w.unitId,
+                          title: `Thực hành 3D: ${w.titleEn} (${w.titleVi})`,
+                          grade: w.grade,
+                          skill: 'vocabulary',
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-[14px] font-bold text-[#1E40AF] hover:bg-blue-100"
+                      title="Giao hoạt động 3D này cho lớp học"
+                    >
+                      <Send className="h-4 w-4" />
+                      Giao bài
+                    </button>
+                  )}
                 </div>
               </article>
             );
@@ -570,6 +593,25 @@ export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
                       3D
                     </button>
                   )}
+                  {onAssignSource && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onAssignSource({
+                          sourceType: 'lab',
+                          sourceId: bundle.unitId,
+                          title: `Hoạt động 2D: ${bundle.titleEn} (${bundle.titleVi})`,
+                          grade: bundle.grade,
+                          skill: 'vocabulary',
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-[14px] font-bold text-[#1E40AF] hover:bg-blue-100"
+                      title="Giao hoạt động 2D này cho lớp học"
+                    >
+                      <Send className="h-4 w-4" />
+                      Giao bài
+                    </button>
+                  )}
                 </div>
               </article>
             );
@@ -602,14 +644,34 @@ export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
                   {g.formulaEn}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => openGrammar(g)}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-[15px] font-semibold text-white hover:bg-indigo-700"
-              >
-                <Sparkles className="h-4 w-4" />
-                Mở mô phỏng Ngữ pháp
-              </button>
+              <div className="mt-4 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => openGrammar(g)}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-[15px] font-semibold text-white hover:bg-indigo-700"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  Mở mô phỏng
+                </button>
+                {onAssignSource && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onAssignSource({
+                        sourceType: 'lab',
+                        sourceId: g.id,
+                        title: `Ngữ pháp: ${g.titleEn} (${g.titleVi})`,
+                        grade: g.gradeFocus[0] || 10,
+                        skill: 'grammar',
+                      })
+                    }
+                    className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2.5 text-[14px] font-bold text-indigo-800 hover:bg-indigo-100"
+                  >
+                    <Send className="h-4 w-4" />
+                    Giao bài
+                  </button>
+                )}
+              </div>
             </article>
           ))}
         </div>
@@ -638,14 +700,34 @@ export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
                 <p className="text-[15px] font-medium text-rose-700">{p.titleVi}</p>
                 <p className="mt-1.5 text-[15px] text-slate-600">{p.objectiveVi}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => openPronunciation(p)}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-[15px] font-semibold text-white hover:bg-rose-700"
-              >
-                <Mic className="h-4 w-4" />
-                Mở Phòng luyện Phát âm
-              </button>
+              <div className="mt-4 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => openPronunciation(p)}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-[15px] font-semibold text-white hover:bg-rose-700"
+                >
+                  <Mic className="h-4 w-4" />
+                  Mở Phòng luyện
+                </button>
+                {onAssignSource && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onAssignSource({
+                        sourceType: 'pronunciation',
+                        sourceId: p.id,
+                        title: `Phát âm: ${p.titleEn} (${p.titleVi})`,
+                        grade: p.gradeFocus[0] || 10,
+                        skill: 'pronunciation',
+                      })
+                    }
+                    className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-[14px] font-bold text-rose-800 hover:bg-rose-100"
+                  >
+                    <Send className="h-4 w-4" />
+                    Giao bài
+                  </button>
+                )}
+              </div>
             </article>
           ))}
         </div>
@@ -674,14 +756,34 @@ export const InteractiveLabHome: React.FC<InteractiveLabHomeProps> = ({
                 <p className="text-[15px] font-medium text-emerald-800">{r.titleVi}</p>
                 <p className="mt-1.5 text-[15px] text-slate-600">{r.settingVi}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => openRolePlay(r)}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-[15px] font-semibold text-white hover:bg-emerald-700"
-              >
-                <MessageSquare className="h-4 w-4" />
-                Bắt đầu nhập vai
-              </button>
+              <div className="mt-4 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => openRolePlay(r)}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-[15px] font-semibold text-white hover:bg-emerald-700"
+                >
+                  <MessageSquare className="h-4 w-4" />
+                  Bắt đầu nhập vai
+                </button>
+                {onAssignSource && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onAssignSource({
+                        sourceType: 'lab',
+                        sourceId: r.id,
+                        title: `Nhập vai: ${r.titleEn} (${r.titleVi})`,
+                        grade: r.grade,
+                        skill: 'speaking',
+                      })
+                    }
+                    className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-[14px] font-bold text-emerald-800 hover:bg-emerald-100"
+                  >
+                    <Send className="h-4 w-4" />
+                    Giao bài
+                  </button>
+                )}
+              </div>
             </article>
           ))}
         </div>

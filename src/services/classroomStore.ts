@@ -24,16 +24,23 @@ import type {
   AssignmentContentSnapshot,
   AssignmentQuestionSnapshot,
   AssignmentSubmission,
+  AttachmentFileMeta,
   AttendanceRecordEntry,
   AttendanceSession,
   AttendanceStatus,
+  ClassAnnouncement,
+  ClassAnnouncementReply,
   ClassAssignment,
+  ClassMaterialLink,
   ClassMember,
   Classroom,
+  ClassroomProgram,
+  GradeEditEntry,
   OfflineSyncQueueItem,
   PronunciationSummaryRecord,
   SemesterCode,
   StudentEnrollment,
+  SubmissionDraftRecord,
   SubmissionStatus,
   TeachingScheduleItem,
   UserProfile,
@@ -372,9 +379,13 @@ export async function listTeacherClasses(teacherId: string, isAdmin = false): Pr
 
 export async function createClassroom(input: {
   name: string;
+  code?: string;
   grade: Grade;
+  program?: ClassroomProgram;
   academicYear: string;
   semester: SemesterCode;
+  startDate?: string;
+  endDate?: string;
   subject?: string;
   teacherId: string;
   teacherName: string;
@@ -385,13 +396,18 @@ export async function createClassroom(input: {
   const created: Classroom = {
     id,
     name: input.name.trim().slice(0, 100),
+    code: (input.code || joinCode).trim().slice(0, 24),
     grade: input.grade,
+    program: input.program || 'global_success',
     academicYear: input.academicYear.trim().slice(0, 20),
     semester: input.semester,
+    startDate: input.startDate || '',
+    endDate: input.endDate || '',
     subject: (input.subject || 'Tiếng Anh').trim().slice(0, 80),
     teacherId: input.teacherId,
     teacherName: input.teacherName.trim().slice(0, 120),
     joinCode,
+    status: 'active',
     archived: false,
     groups: ['Nhóm 1', 'Nhóm 2'],
     createdAtMs: now,
@@ -429,10 +445,56 @@ export async function createClassroom(input: {
   return created;
 }
 
+export async function duplicateClassroom(
+  source: Classroom,
+  options?: {includeStudents?: boolean},
+): Promise<Classroom> {
+  const copy = await createClassroom({
+    name: `${source.name} (Bản sao)`,
+    grade: source.grade,
+    program: source.program || 'global_success',
+    academicYear: source.academicYear,
+    semester: source.semester,
+    startDate: source.startDate,
+    endDate: source.endDate,
+    subject: source.subject,
+    teacherId: source.teacherId,
+    teacherName: source.teacherName,
+  });
+  await updateClassroom(copy.id, {groups: [...source.groups]});
+  if (options?.includeStudents) {
+    const members = await LocalDatabaseProvider.listMembersByClass(source.id);
+    for (const m of members.filter((x) => x.status === 'active')) {
+      await addStudentToClass(copy, {
+        fullName: m.fullName,
+        studentCode: m.studentCode,
+        email: m.email,
+        groupName: m.groupName,
+        notes: m.notes,
+      });
+    }
+  }
+  return {...copy, groups: [...source.groups]};
+}
+
 export async function updateClassroom(
   classId: string,
   patch: Partial<
-    Pick<Classroom, 'name' | 'grade' | 'academicYear' | 'semester' | 'subject' | 'archived' | 'groups'>
+    Pick<
+      Classroom,
+      | 'name'
+      | 'code'
+      | 'grade'
+      | 'program'
+      | 'academicYear'
+      | 'semester'
+      | 'startDate'
+      | 'endDate'
+      | 'subject'
+      | 'status'
+      | 'archived'
+      | 'groups'
+    >
   >,
 ): Promise<void> {
   const existing = (await LocalDatabaseProvider.listClasses()).find((c) => c.id === classId);
@@ -882,6 +944,10 @@ export async function listClassAssignments(
         teacherName: String(data.teacherName || ''),
         title: String(data.title || ''),
         description: typeof data.description === 'string' ? data.description : '',
+        unitName: typeof data.unitName === 'string' ? data.unitName : undefined,
+        category: (data.category as ClassAssignment['category']) || 'homework',
+        isOfficialGrade:
+          typeof data.isOfficialGrade === 'boolean' ? data.isOfficialGrade : true,
         grade: (Number(data.grade) || 10) as Grade,
         skill: (data.skill as SkillCategory) || 'reading',
         sourceType: data.sourceType || 'lesson',
@@ -935,6 +1001,11 @@ export async function createClassAssignment(
     shareCode,
     title: input.title.trim().slice(0, 200),
     description: (input.description || '').trim().slice(0, 1000),
+    category: input.category || 'homework',
+    isOfficialGrade:
+      typeof input.isOfficialGrade === 'boolean'
+        ? input.isOfficialGrade
+        : (input.category || 'homework') !== 'practice',
     contentSnapshot: frozenSnapshot,
     createdAtMs: now,
     updatedAtMs: now,
@@ -952,6 +1023,9 @@ export async function createClassAssignment(
         teacherName: created.teacherName.slice(0, 120),
         title: created.title,
         description: created.description || '',
+        unitName: created.unitName || '',
+        category: created.category || 'homework',
+        isOfficialGrade: Boolean(created.isOfficialGrade),
         grade: created.grade,
         skill: created.skill,
         sourceType: created.sourceType,
@@ -1109,6 +1183,7 @@ export async function submitStudentAssignment(input: {
   answers: Record<string, string>;
   writingText?: string;
   speakingAudioUrl?: string;
+  attachments?: AttachmentFileMeta[];
   pronunciationSummary?: PronunciationSummaryRecord;
   durationSec: number;
 }): Promise<{submission: AssignmentSubmission; synced: boolean}> {
@@ -1116,11 +1191,35 @@ export async function submitStudentAssignment(input: {
   const now = Date.now();
   const isLate = Boolean(input.assignment.dueAtMs && now > input.assignment.dueAtMs);
   const evalRes = evaluateAssignmentSubmission(input.assignment, input.answers);
+  const isResubmission = input.attemptNumber > 1;
+  const hasRichAttachments = Boolean(input.attachments && input.attachments.length > 0);
+
+  const existingAll = await LocalDatabaseProvider.listSubmissionsByClass(input.assignment.classId);
+  const prevAttempts = existingAll
+    .filter(
+      (s) =>
+        s.assignmentId === input.assignment.id &&
+        (s.studentUid === input.studentUid || s.studentName === input.studentName),
+    )
+    .sort((a, b) => a.attemptNumber - b.attemptNumber);
+
+  const versionHistory = prevAttempts.map((p) => ({
+    attemptNumber: p.attemptNumber,
+    submittedAtMs: p.submittedAtMs || p.createdAtMs,
+    answers: p.answers,
+    writingText: p.writingText,
+    autoScore: p.autoScore,
+    teacherScore: p.teacherScore,
+    attachmentsCount: p.attachments?.length || 0,
+  }));
+
   const status: SubmissionStatus = isLate
     ? 'late'
-    : evalRes.needsManualGrading
-      ? 'pending_grade'
-      : 'submitted';
+    : isResubmission
+      ? 'resubmitted'
+      : evalRes.needsManualGrading || hasRichAttachments
+        ? 'pending_grade'
+        : 'submitted';
 
   const record: AssignmentSubmission = {
     id,
@@ -1134,13 +1233,16 @@ export async function submitStudentAssignment(input: {
     parentUids: (input.parentUids || []).slice(0, 5),
     attemptNumber: input.attemptNumber,
     status,
+    syncState: 'local_only',
     answers: input.answers,
     writingText: (input.writingText || '').slice(0, 15000),
     speakingAudioUrl: input.speakingAudioUrl || '',
+    attachments: input.attachments || [],
     pronunciationSummary: input.pronunciationSummary,
     autoScore: evalRes.autoGradedCount > 0 ? evalRes.autoScore : undefined,
     aiSuggestedScore: input.pronunciationSummary?.scale10Score,
     maxScore: input.assignment.maxScore,
+    versionHistory,
     submittedAtMs: now,
     durationSec: input.durationSec,
     isLate,
@@ -1148,8 +1250,9 @@ export async function submitStudentAssignment(input: {
     updatedAtMs: now,
   };
 
-  // Always save immediately to local IndexedDB
+  // Always save immediately to local IndexedDB & clear draft
   await LocalDatabaseProvider.putSubmission(record);
+  await LocalDatabaseProvider.deleteSubmissionDraft(`${input.assignment.id}::${input.studentUid}`);
 
   if (!isCloudSyncActive()) {
     return {submission: record, synced: false};
@@ -1187,14 +1290,22 @@ export async function submitStudentAssignment(input: {
 
   try {
     await setDoc(doc(db, 'classes', record.classId, 'submissions', record.id), firestorePayload);
-    return {submission: record, synced: true};
+    const syncedRec: AssignmentSubmission = {...record, syncState: 'synced_cloud'};
+    await LocalDatabaseProvider.putSubmission(syncedRec);
+    return {submission: syncedRec, synced: true};
   } catch {
+    const waitingRec: AssignmentSubmission = {
+      ...record,
+      status: 'waiting_sync',
+      syncState: 'pending_sync',
+    };
+    await LocalDatabaseProvider.putSubmission(waitingRec);
     await SyncEngine.enqueue({
       id: `sub:${record.classId}:${record.id}`,
       kind: 'submission',
       payload: {classId: record.classId, submissionId: record.id, data: record},
     });
-    return {submission: record, synced: false};
+    return {submission: waitingRec, synced: false};
   }
 }
 
@@ -1206,17 +1317,52 @@ export async function gradeSubmission(
     teacherFeedback: string;
     rubricScores?: RubricScoreEntry[];
     status: 'graded' | 'returned' | 'retry_requested';
+    teacherAudioFeedbackBlobId?: string;
+    teacherCorrectionAttachment?: AttachmentFileMeta;
+    annotationDataUrl?: string;
+    editedBy?: string;
+    editReason?: string;
   },
 ): Promise<void> {
   const now = Date.now();
   const list = await LocalDatabaseProvider.listSubmissionsByClass(classId);
   const existing = list.find((s) => s.id === submissionId);
   if (existing) {
+    const prevScore =
+      typeof existing.teacherScore === 'number'
+        ? existing.teacherScore
+        : typeof existing.autoScore === 'number'
+          ? existing.autoScore
+          : null;
+    const history: GradeEditEntry[] = [...(existing.gradeHistory || [])];
+    if (prevScore !== input.teacherScore || input.editReason) {
+      history.push({
+        editedAtMs: now,
+        editedBy: input.editedBy || 'Giáo viên',
+        previousScore: prevScore,
+        newScore: input.teacherScore,
+        reason: input.editReason?.trim() || undefined,
+      });
+    }
+
     await LocalDatabaseProvider.putSubmission({
       ...existing,
       teacherScore: input.teacherScore,
       teacherFeedback: input.teacherFeedback.trim().slice(0, 3000),
       rubricScores: input.rubricScores ?? existing.rubricScores,
+      teacherAudioFeedbackBlobId:
+        input.teacherAudioFeedbackBlobId !== undefined
+          ? input.teacherAudioFeedbackBlobId
+          : existing.teacherAudioFeedbackBlobId,
+      teacherCorrectionAttachment:
+        input.teacherCorrectionAttachment !== undefined
+          ? input.teacherCorrectionAttachment
+          : existing.teacherCorrectionAttachment,
+      annotationDataUrl:
+        input.annotationDataUrl !== undefined
+          ? input.annotationDataUrl
+          : existing.annotationDataUrl,
+      gradeHistory: history,
       status: input.status,
       gradedAtMs: now,
       returnedAtMs: input.status === 'returned' ? now : existing.returnedAtMs,
@@ -1583,6 +1729,7 @@ export async function saveTeachingSchedule(
     className: (item.className || '').slice(0, 100),
     lessonId: item.lessonId || '',
     lessonTitle: (item.lessonTitle || '').slice(0, 200),
+    eventType: item.eventType || 'lesson',
     title: item.title.trim().slice(0, 200),
     date: item.date,
     startTime: item.startTime,
@@ -1611,6 +1758,7 @@ export async function saveTeachingSchedule(
           className: full.className,
           lessonId: full.lessonId,
           lessonTitle: full.lessonTitle,
+          eventType: full.eventType,
           title: full.title,
           date: full.date,
           startTime: full.startTime,
@@ -1785,8 +1933,221 @@ export async function adminUpdateUserRole(targetUser: UserProfile, nextRole: Use
     } else if (targetUser.role === 'admin') {
       batch.delete(doc(db, 'admins', targetUser.uid));
     }
-    await batch.commit();
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, path);
+      await batch.commit();
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, path);
+    }
   }
+
+// ============================================================================
+// Offline File Exchange, Drafts, Blobs, Announcements & Materials
+// ============================================================================
+
+export async function duplicateClassAssignment(
+  source: ClassAssignment,
+  targetClass: Classroom,
+  titleOverride?: string,
+): Promise<ClassAssignment> {
+  return createClassAssignment({
+    ...source,
+    classId: targetClass.id,
+    className: targetClass.name,
+    title: titleOverride?.trim() || `${source.title} (${targetClass.name})`,
+    targetScope: 'class',
+    targetGroupName: undefined,
+    targetStudentIds: undefined,
+    status: 'published',
+    contentSnapshot: structuredClone(source.contentSnapshot),
+  });
+}
+
+export function exportAssignmentPackageFile(assignment: ClassAssignment): void {
+  const payload = {
+    format: 'english-lesson-studio-assignment-package',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    assignment,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+    type: 'application/json;charset=utf-8',
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const slug =
+    assignment.title
+      .replace(/[^a-zA-Z0-9\u00C0-\u1EF9\s_-]/g, '')
+      .trim()
+      .replace(/\s+/g, '_') || 'bai_tap';
+  a.download = `${slug}.els-task.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export function exportSubmissionPackageFile(
+  submission: AssignmentSubmission,
+  assignmentTitle: string,
+): void {
+  const payload = {
+    format: 'english-lesson-studio-submission-package',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    assignmentTitle,
+    submission,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+    type: 'application/json;charset=utf-8',
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const stuSlug =
+    submission.studentName
+      .replace(/[^a-zA-Z0-9\u00C0-\u1EF9\s_-]/g, '')
+      .trim()
+      .replace(/\s+/g, '_') || 'hoc_sinh';
+  a.download = `BaiLam_${stuSlug}_L${submission.attemptNumber}.els-sub.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export async function importSubmissionPackageFile(
+  file: File,
+  targetClassId: string,
+  targetTeacherId: string,
+): Promise<AssignmentSubmission> {
+  const text = await file.text();
+  const parsed = JSON.parse(text);
+  const sub = parsed?.submission as AssignmentSubmission | undefined;
+  if (!sub || typeof sub !== 'object' || !sub.assignmentId || !sub.studentName) {
+    throw new Error('Tệp kết quả bài làm không đúng định dạng (.els-sub.json).');
+  }
+  const imported: AssignmentSubmission = {
+    ...sub,
+    id: sub.id || makeId('sub'),
+    classId: targetClassId,
+    teacherId: targetTeacherId,
+    syncState: 'local_only',
+    updatedAtMs: Date.now(),
+  };
+  await LocalDatabaseProvider.putSubmission(imported);
+  return imported;
+}
+
+export async function saveSubmissionDraft(draft: SubmissionDraftRecord): Promise<void> {
+  await LocalDatabaseProvider.putSubmissionDraft(draft);
+}
+
+export async function loadSubmissionDraft(
+  assignmentId: string,
+  studentUid: string,
+): Promise<SubmissionDraftRecord | null> {
+  return LocalDatabaseProvider.getSubmissionDraft(`${assignmentId}::${studentUid}`);
+}
+
+export async function saveSubmissionBinaryFile(
+  file: File | Blob,
+  name: string,
+): Promise<AttachmentFileMeta> {
+  const id = makeId('file');
+  const saved = await LocalDatabaseProvider.saveSubmissionFileBlob(id, name, file);
+  let dataUrl: string | undefined;
+  if (saved.mimeType.startsWith('image/') && saved.sizeBytes <= 600_000) {
+    dataUrl = await new Promise<string | undefined>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : undefined);
+      reader.onerror = () => resolve(undefined);
+      reader.readAsDataURL(file);
+    });
+  }
+  return {
+    id,
+    name: saved.name,
+    mimeType: saved.mimeType,
+    sizeBytes: saved.sizeBytes,
+    blobId: id,
+    dataUrl,
+    uploadedAtMs: Date.now(),
+  };
+}
+
+export async function loadSubmissionBinaryBlob(blobId: string): Promise<Blob | null> {
+  const rec = await LocalDatabaseProvider.getSubmissionFileBlob(blobId);
+  return rec?.blob || null;
+}
+
+export async function listClassAnnouncements(classId: string): Promise<ClassAnnouncement[]> {
+  return LocalDatabaseProvider.listAnnouncementsByClass(classId);
+}
+
+export async function saveClassAnnouncement(
+  input: Omit<ClassAnnouncement, 'id' | 'replies' | 'createdAtMs' | 'updatedAtMs'> & {
+    id?: string;
+    replies?: ClassAnnouncementReply[];
+  },
+): Promise<ClassAnnouncement> {
+  const now = Date.now();
+  const full: ClassAnnouncement = {
+    id: input.id || makeId('ann'),
+    classId: input.classId,
+    teacherId: input.teacherId,
+    authorName: input.authorName,
+    kind: input.kind,
+    targetScope: input.targetScope,
+    targetStudentId: input.targetStudentId,
+    targetStudentName: input.targetStudentName,
+    lessonTitle: input.lessonTitle,
+    title: input.title.trim().slice(0, 200),
+    content: input.content.trim().slice(0, 3000),
+    deliveryStatus: isCloudSyncActive() ? 'sent_online' : 'draft_local',
+    replies: input.replies || [],
+    createdAtMs: now,
+    updatedAtMs: now,
+  };
+  await LocalDatabaseProvider.putAnnouncement(full);
+  return full;
+}
+
+export async function addAnnouncementReply(
+  announcement: ClassAnnouncement,
+  reply: Omit<ClassAnnouncementReply, 'id' | 'createdAtMs'>,
+): Promise<ClassAnnouncement> {
+  const next: ClassAnnouncement = {
+    ...announcement,
+    replies: [
+      ...announcement.replies,
+      {
+        ...reply,
+        id: makeId('rep'),
+        createdAtMs: Date.now(),
+      },
+    ],
+    updatedAtMs: Date.now(),
+  };
+  await LocalDatabaseProvider.putAnnouncement(next);
+  return next;
+}
+
+export async function deleteClassAnnouncement(id: string): Promise<void> {
+  await LocalDatabaseProvider.deleteAnnouncement(id);
+}
+
+export async function listClassMaterials(classId: string): Promise<ClassMaterialLink[]> {
+  return LocalDatabaseProvider.listMaterialsByClass(classId);
+}
+
+export async function saveClassMaterial(
+  input: Omit<ClassMaterialLink, 'id' | 'createdAtMs'>,
+): Promise<ClassMaterialLink> {
+  const full: ClassMaterialLink = {
+    ...input,
+    id: makeId('mat'),
+    createdAtMs: Date.now(),
+  };
+  await LocalDatabaseProvider.putMaterial(full);
+  return full;
+}
+
+export async function deleteClassMaterial(id: string): Promise<void> {
+  await LocalDatabaseProvider.deleteMaterial(id);
 }

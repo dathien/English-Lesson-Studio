@@ -1,12 +1,31 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {CheckCircle2, Clock, Headphones, Send, Volume2, X} from 'lucide-react';
+import {
+  Camera,
+  CheckCircle2,
+  Clock,
+  Download,
+  FileText,
+  Headphones,
+  Paperclip,
+  Save,
+  Send,
+  Trash2,
+  Volume2,
+  X,
+} from 'lucide-react';
 import type {
   AssignmentSubmission,
+  AttachmentFileMeta,
   ClassAssignment,
   PronunciationSummaryRecord,
 } from '../../types/classroom';
 import {
   evaluateAssignmentSubmission,
+  exportSubmissionPackageFile,
+  loadSubmissionBinaryBlob,
+  loadSubmissionDraft,
+  saveSubmissionBinaryFile,
+  saveSubmissionDraft,
   submitStudentAssignment,
 } from '../../services/classroomStore';
 import {RenderFormattedText} from '../../utils/richText';
@@ -23,6 +42,12 @@ interface StudentAssignmentModalProps {
   onSubmitted: (submission: AssignmentSubmission, synced: boolean) => void;
 }
 
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export const StudentAssignmentModal: React.FC<StudentAssignmentModalProps> = ({
   assignment,
   studentUid,
@@ -37,6 +62,9 @@ export const StudentAssignmentModal: React.FC<StudentAssignmentModalProps> = ({
   const [writingText, setWritingText] = useState('');
   const [speakingAudioUrl, setSpeakingAudioUrl] = useState('');
   const [pronSummary, setPronSummary] = useState<PronunciationSummaryRecord | undefined>(undefined);
+  const [attachments, setAttachments] = useState<AttachmentFileMeta[]>([]);
+  const [uploadingFiles, setUploadingFiles] = useState(false);
+  const [draftNotice, setDraftNotice] = useState<string | null>(null);
   const [playsUsed, setPlaysUsed] = useState(0);
   const [speed, setSpeed] = useState(1);
   const [submitting, setSubmitting] = useState(false);
@@ -48,10 +76,31 @@ export const StudentAssignmentModal: React.FC<StudentAssignmentModalProps> = ({
 
   const startedAtRef = useRef(Date.now());
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
 
   const [remainingSec, setRemainingSec] = useState<number | null>(
     assignment.timeLimitMin ? assignment.timeLimitMin * 60 : null,
   );
+
+  // Restore saved local draft on mount
+  useEffect(() => {
+    let active = true;
+    loadSubmissionDraft(assignment.id, studentUid)
+      .then((draft) => {
+        if (!active || !draft) return;
+        setAnswers(draft.answers || {});
+        setWritingText(draft.writingText || '');
+        setAttachments(draft.attachments || []);
+        setDraftNotice(
+          `Đã khôi phục bản nháp lưu lúc ${new Date(draft.updatedAtMs).toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'})}.`,
+        );
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [assignment.id, studentUid]);
 
   const questions = useMemo(() => {
     const base = [...(snapshot.questions || [])];
@@ -66,6 +115,58 @@ export const StudentAssignmentModal: React.FC<StudentAssignmentModalProps> = ({
     () => (writingText.trim() ? writingText.trim().split(/\s+/).length : 0),
     [writingText],
   );
+
+  const handleSaveDraft = async () => {
+    if (resultState) return;
+    await saveSubmissionDraft({
+      id: `${assignment.id}::${studentUid}`,
+      classId: assignment.classId,
+      assignmentId: assignment.id,
+      studentUid,
+      answers,
+      writingText,
+      attachments,
+      updatedAtMs: Date.now(),
+    });
+    setDraftNotice(
+      `Đã lưu nháp cục bộ lúc ${new Date().toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'})}. Bạn có thể đóng và làm tiếp sau.`,
+    );
+  };
+
+  const handleAttachStudentFiles = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0 || resultState) return;
+    setUploadingFiles(true);
+    try {
+      const added: AttachmentFileMeta[] = [];
+      for (const f of Array.from(fileList)) {
+        if (f.size > 30 * 1024 * 1024) {
+          setDraftNotice(`Tệp "${f.name}" vượt quá giới hạn 30 MB.`);
+          continue;
+        }
+        const meta = await saveSubmissionBinaryFile(f, f.name);
+        added.push(meta);
+      }
+      if (added.length > 0) {
+        setAttachments((prev) => [...prev, ...added]);
+      }
+    } finally {
+      setUploadingFiles(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      if (cameraInputRef.current) cameraInputRef.current.value = '';
+    }
+  };
+
+  const handleDownloadTeacherAttachment = async (att: AttachmentFileMeta) => {
+    if (!att.blobId) return;
+    const blob = await loadSubmissionBinaryBlob(att.blobId);
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = att.name;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const handleSubmit = async () => {
     if (submitting || resultState) return;
@@ -82,6 +183,7 @@ export const StudentAssignmentModal: React.FC<StudentAssignmentModalProps> = ({
         answers,
         writingText,
         speakingAudioUrl,
+        attachments,
         pronunciationSummary: pronSummary,
         durationSec,
       });
@@ -128,16 +230,17 @@ export const StudentAssignmentModal: React.FC<StudentAssignmentModalProps> = ({
         <div className="min-w-0">
           <div className="text-sm font-bold text-[#2563EB]">
             {assignment.className} · Lần làm #{existingAttemptsCount + 1}/{assignment.maxAttempts}
+            {assignment.unitName ? ` · ${assignment.unitName}` : ''}
           </div>
           <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F172A] truncate">
             {assignment.title}
           </h2>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {remainingSec !== null && !resultState && (
             <div
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 font-mono-tabular font-bold ${
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 font-mono-tabular text-sm font-bold ${
                 remainingSec < 120
                   ? 'border-rose-300 bg-rose-50 text-rose-700'
                   : 'border-blue-200 bg-blue-50 text-[#1E40AF]'
@@ -149,15 +252,25 @@ export const StudentAssignmentModal: React.FC<StudentAssignmentModalProps> = ({
           )}
 
           {!resultState && (
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={() => void handleSubmit()}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
-            >
-              <Send className="w-4 h-4" />
-              {submitting ? 'Đang nộp...' : 'Nộp bài'}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => void handleSaveDraft()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-sm font-bold text-[#1E40AF] hover:bg-blue-100"
+              >
+                <Save className="w-4 h-4" />
+                Lưu nháp
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => void handleSubmit()}
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+              >
+                <Send className="w-4 h-4" />
+                {submitting ? 'Đang nộp...' : 'Nộp bài'}
+              </button>
+            </>
           )}
 
           <button
@@ -173,31 +286,81 @@ export const StudentAssignmentModal: React.FC<StudentAssignmentModalProps> = ({
 
       <div className="flex-1 overflow-y-auto studio-scroll px-4 sm:px-6 py-6">
         <div className="max-w-5xl mx-auto space-y-6">
+          {draftNotice && !resultState && (
+            <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-medium text-[#1E40AF] flex items-center justify-between gap-2">
+              <span>{draftNotice}</span>
+              <button
+                type="button"
+                onClick={() => setDraftNotice(null)}
+                className="text-xs font-bold hover:underline"
+              >
+                Ẩn
+              </button>
+            </div>
+          )}
+
           {resultState && (
-            <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-5 space-y-2">
+            <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-lg font-extrabold text-emerald-900">
                   <CheckCircle2 className="w-6 h-6" />
-                  Đã nộp bài thành công!
+                  Đã ghi nhận bài làm!
                 </div>
                 <span className="rounded-xl bg-white border border-emerald-200 px-3 py-1 text-sm font-bold text-emerald-800">
-                  {resultState.synced ? 'Đã đồng bộ lên hệ thống' : 'Đã lưu trên thiết bị (chờ đồng bộ)'}
+                  {resultState.synced
+                    ? 'Đã nộp trực tuyến lên hệ thống'
+                    : 'Đã lưu cục bộ trên thiết bị'}
                 </span>
               </div>
               <p className="text-base text-emerald-900">
                 {resultState.evalDetails.autoGradedCount > 0
-                  ? `Phần trắc nghiệm/tự động: Đúng ${resultState.evalDetails.correctCount}/${resultState.evalDetails.autoGradedCount} câu (${resultState.evalDetails.autoScore}/${assignment.maxScore} điểm).`
-                  : 'Bài làm của bạn đã được ghi nhận.'}
-                {resultState.evalDetails.needsManualGrading
-                  ? ' Phần tự luận / Nói / Viết đang chờ giáo viên chấm điểm chính thức.'
+                  ? `Phần tự động chấm: Đúng ${resultState.evalDetails.correctCount}/${resultState.evalDetails.autoGradedCount} câu (${resultState.evalDetails.autoScore}/${assignment.maxScore} điểm).`
+                  : 'Bài làm của bạn đã được lưu lại an toàn.'}
+                {resultState.evalDetails.needsManualGrading || attachments.length > 0
+                  ? ' Phần tự luận / Nói / Viết / Tệp đính kèm đang chờ giáo viên chấm điểm chính thức.'
                   : ''}
               </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    exportSubmissionPackageFile(resultState.submission, assignment.title)
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-emerald-300 px-4 py-2 text-sm font-bold text-emerald-900 hover:bg-emerald-100"
+                >
+                  <Download className="w-4 h-4" />
+                  Xuất tệp bài làm (.els-sub.json) để gửi giáo viên
+                </button>
+              </div>
             </div>
           )}
 
           {assignment.description && (
             <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 text-base text-slate-800">
               <strong className="text-[#1E40AF]">Hướng dẫn của giáo viên:</strong> {assignment.description}
+            </div>
+          )}
+
+          {/* Teacher Reference Attachments */}
+          {assignment.attachments && assignment.attachments.length > 0 && (
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2 shadow-xs">
+              <div className="text-sm font-bold text-[#0F172A]">
+                Tài liệu đính kèm từ giáo viên ({assignment.attachments.length})
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {assignment.attachments.map((att) => (
+                  <button
+                    key={att.id}
+                    type="button"
+                    onClick={() => void handleDownloadTeacherAttachment(att)}
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800 hover:border-blue-300 hover:bg-blue-50"
+                  >
+                    <FileText className="w-4 h-4 text-[#2563EB]" />
+                    <span>{att.name}</span>
+                    <span className="text-xs text-slate-500">({formatSize(att.sizeBytes)})</span>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
@@ -357,7 +520,8 @@ export const StudentAssignmentModal: React.FC<StudentAssignmentModalProps> = ({
           )}
 
           {/* Speaking / AI Pronunciation Task */}
-          {(snapshot.speakingPrompt || (snapshot.pronunciationItems && snapshot.pronunciationItems.length > 0)) && (
+          {(snapshot.speakingPrompt ||
+            (snapshot.pronunciationItems && snapshot.pronunciationItems.length > 0)) && (
             <div className="space-y-4">
               {snapshot.speakingPrompt && (
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-2 shadow-xs">
@@ -376,9 +540,7 @@ export const StudentAssignmentModal: React.FC<StudentAssignmentModalProps> = ({
               )}
 
               <AIPronunciationWidget
-                initialMode={
-                  snapshot.pronunciationItems?.[0]?.mode || 'sentence'
-                }
+                initialMode={snapshot.pronunciationItems?.[0]?.mode || 'sentence'}
                 initialText={
                   snapshot.pronunciationItems?.[0]?.text ||
                   snapshot.speakingPrompt?.sampleSentences?.[0] ||
@@ -410,7 +572,9 @@ export const StudentAssignmentModal: React.FC<StudentAssignmentModalProps> = ({
                 <h3 className="font-bold text-lg text-[#0F172A]">Phần Viết (Writing)</h3>
                 <span className="text-sm font-mono-tabular font-bold text-[#2563EB]">
                   Số từ: {wordCount}
-                  {snapshot.writingPrompt.minWords ? ` / tối thiểu ${snapshot.writingPrompt.minWords} từ` : ''}
+                  {snapshot.writingPrompt.minWords
+                    ? ` / tối thiểu ${snapshot.writingPrompt.minWords} từ`
+                    : ''}
                 </span>
               </div>
               <div className="text-base text-slate-800">
@@ -431,6 +595,99 @@ export const StudentAssignmentModal: React.FC<StudentAssignmentModalProps> = ({
               />
             </div>
           )}
+
+          {/* Multi-format Student Attachment Submission (Photo / PDF / Word / Audio / Video) */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-bold text-base text-[#0F172A]">
+                  Nộp ảnh chụp bài làm hoặc tệp đính kèm (tùy chọn)
+                </h3>
+                <p className="text-sm text-slate-600">
+                  Hỗ trợ ảnh chụp vở, PDF, Word, bản ghi âm (MP3/WAV) hoặc video thuyết trình (tối đa 30 MB/tệp).
+                </p>
+              </div>
+              {!resultState && (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={uploadingFiles}
+                    onClick={() => cameraInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-sm font-bold text-[#1E40AF] hover:bg-blue-100"
+                  >
+                    <Camera className="w-4 h-4" />
+                    Chụp ảnh bài làm
+                  </button>
+                  <button
+                    type="button"
+                    disabled={uploadingFiles}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                  >
+                    <Paperclip className="w-4 h-4" />
+                    {uploadingFiles ? 'Đang tải tệp...' : 'Tải tệp lên'}
+                  </button>
+                  <input
+                    ref={cameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="hidden"
+                    onChange={(e) => void handleAttachStudentFiles(e.target.files)}
+                  />
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    multiple
+                    accept="image/*,audio/*,video/*,.pdf,.doc,.docx"
+                    className="hidden"
+                    onChange={(e) => void handleAttachStudentFiles(e.target.files)}
+                  />
+                </div>
+              )}
+            </div>
+
+            {attachments.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                {attachments.map((att) => (
+                  <div
+                    key={att.id}
+                    className="rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {att.dataUrl ? (
+                        <img
+                          src={att.dataUrl}
+                          alt={att.name}
+                          className="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-lg bg-blue-100 text-[#2563EB] flex items-center justify-center shrink-0">
+                          <FileText className="w-5 h-5" />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-slate-800 truncate">{att.name}</div>
+                        <div className="text-xs text-slate-500">{formatSize(att.sizeBytes)}</div>
+                      </div>
+                    </div>
+                    {!resultState && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAttachments((prev) => prev.filter((item) => item.id !== att.id))
+                        }
+                        className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 shrink-0"
+                        aria-label="Xóa tệp"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

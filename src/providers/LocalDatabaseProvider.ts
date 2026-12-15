@@ -2,11 +2,14 @@ import {openDB, type DBSchema, type IDBPDatabase} from 'idb';
 import type {
   AssignmentSubmission,
   AttendanceSession,
+  ClassAnnouncement,
   ClassAssignment,
+  ClassMaterialLink,
   ClassMember,
   Classroom,
   OfflineSyncQueueItem,
   StudentEnrollment,
+  SubmissionDraftRecord,
   TeachingScheduleItem,
 } from '../types/classroom';
 
@@ -86,10 +89,30 @@ interface ClassroomLocalDB extends DBSchema {
     value: OfflineSyncQueueItem;
     indexes: {'by-status': string; 'by-updated': number};
   };
+  classAnnouncements: {
+    key: string;
+    value: ClassAnnouncement;
+    indexes: {'by-class': string; 'by-created': number};
+  };
+  classMaterials: {
+    key: string;
+    value: ClassMaterialLink;
+    indexes: {'by-class': string; 'by-created': number};
+  };
+  submissionDrafts: {
+    key: string;
+    value: SubmissionDraftRecord;
+    indexes: {'by-assignment': string};
+  };
+  submissionFiles: {
+    key: string;
+    value: {id: string; name: string; mimeType: string; blob: Blob; createdAtMs: number};
+    indexes: {'by-created': number};
+  };
 }
 
 const LOCAL_CLASSROOM_DB_NAME = 'english-lesson-studio-classroom-db';
-const LOCAL_CLASSROOM_DB_VERSION = 1;
+const LOCAL_CLASSROOM_DB_VERSION = 2;
 
 let dbPromise: Promise<IDBPDatabase<ClassroomLocalDB>> | null = null;
 
@@ -146,6 +169,24 @@ function getLocalDB(): Promise<IDBPDatabase<ClassroomLocalDB>> {
           const s = db.createObjectStore('syncQueue', {keyPath: 'id'});
           s.createIndex('by-status', 'status');
           s.createIndex('by-updated', 'updatedAtMs');
+        }
+        if (!db.objectStoreNames.contains('classAnnouncements')) {
+          const s = db.createObjectStore('classAnnouncements', {keyPath: 'id'});
+          s.createIndex('by-class', 'classId');
+          s.createIndex('by-created', 'createdAtMs');
+        }
+        if (!db.objectStoreNames.contains('classMaterials')) {
+          const s = db.createObjectStore('classMaterials', {keyPath: 'id'});
+          s.createIndex('by-class', 'classId');
+          s.createIndex('by-created', 'createdAtMs');
+        }
+        if (!db.objectStoreNames.contains('submissionDrafts')) {
+          const s = db.createObjectStore('submissionDrafts', {keyPath: 'id'});
+          s.createIndex('by-assignment', 'assignmentId');
+        }
+        if (!db.objectStoreNames.contains('submissionFiles')) {
+          const s = db.createObjectStore('submissionFiles', {keyPath: 'id'});
+          s.createIndex('by-created', 'createdAtMs');
         }
       },
     });
@@ -307,6 +348,77 @@ export const LocalDatabaseProvider = {
     }
   },
 
+  // Announcements & Lesson Q&A
+  async listAnnouncementsByClass(classId: string): Promise<ClassAnnouncement[]> {
+    const db = await getLocalDB();
+    const list = await db.getAllFromIndex('classAnnouncements', 'by-class', classId);
+    return list.sort((a, b) => b.updatedAtMs - a.updatedAtMs);
+  },
+  async putAnnouncement(item: ClassAnnouncement): Promise<ClassAnnouncement> {
+    const db = await getLocalDB();
+    await db.put('classAnnouncements', item);
+    return item;
+  },
+  async deleteAnnouncement(id: string): Promise<void> {
+    const db = await getLocalDB();
+    await db.delete('classAnnouncements', id);
+  },
+
+  // Class Materials Links
+  async listMaterialsByClass(classId: string): Promise<ClassMaterialLink[]> {
+    const db = await getLocalDB();
+    const list = await db.getAllFromIndex('classMaterials', 'by-class', classId);
+    return list.sort((a, b) => b.createdAtMs - a.createdAtMs);
+  },
+  async putMaterial(item: ClassMaterialLink): Promise<ClassMaterialLink> {
+    const db = await getLocalDB();
+    await db.put('classMaterials', item);
+    return item;
+  },
+  async deleteMaterial(id: string): Promise<void> {
+    const db = await getLocalDB();
+    await db.delete('classMaterials', id);
+  },
+
+  // Student Submission Drafts
+  async getSubmissionDraft(id: string): Promise<SubmissionDraftRecord | null> {
+    const db = await getLocalDB();
+    return (await db.get('submissionDrafts', id)) || null;
+  },
+  async putSubmissionDraft(draft: SubmissionDraftRecord): Promise<void> {
+    const db = await getLocalDB();
+    await db.put('submissionDrafts', draft);
+  },
+  async deleteSubmissionDraft(id: string): Promise<void> {
+    const db = await getLocalDB();
+    await db.delete('submissionDrafts', id);
+  },
+
+  // Binary Submission & Teacher Audio/File Blobs (IndexedDB only)
+  async saveSubmissionFileBlob(
+    id: string,
+    name: string,
+    blob: Blob,
+  ): Promise<{id: string; name: string; mimeType: string; sizeBytes: number}> {
+    const db = await getLocalDB();
+    const mimeType = blob.type || 'application/octet-stream';
+    await db.put('submissionFiles', {
+      id,
+      name,
+      mimeType,
+      blob,
+      createdAtMs: Date.now(),
+    });
+    return {id, name, mimeType, sizeBytes: blob.size};
+  },
+  async getSubmissionFileBlob(
+    id: string,
+  ): Promise<{id: string; name: string; mimeType: string; blob: Blob} | null> {
+    const db = await getLocalDB();
+    const rec = await db.get('submissionFiles', id);
+    return rec || null;
+  },
+
   // Full Local Database Backup Export & Import (.json)
   async exportFullBackup(): Promise<string> {
     const db = await getLocalDB();
@@ -319,6 +431,8 @@ export const LocalDatabaseProvider = {
       attendanceSessions,
       teachingSchedules,
       pronunciationAttempts,
+      classAnnouncements,
+      classMaterials,
     ] = await Promise.all([
       db.getAll('classes'),
       db.getAll('classMembers'),
@@ -328,12 +442,14 @@ export const LocalDatabaseProvider = {
       db.getAll('attendanceSessions'),
       db.getAll('teachingSchedules'),
       db.getAll('pronunciationAttempts'),
+      db.getAll('classAnnouncements'),
+      db.getAll('classMaterials'),
     ]);
 
     return JSON.stringify(
       {
         format: 'english-lesson-studio-classroom-backup',
-        version: 1,
+        version: 2,
         exportedAt: new Date().toISOString(),
         data: {
           classes,
@@ -344,6 +460,8 @@ export const LocalDatabaseProvider = {
           attendanceSessions,
           teachingSchedules,
           pronunciationAttempts,
+          classAnnouncements,
+          classMaterials,
         },
       },
       null,
@@ -390,6 +508,8 @@ export const LocalDatabaseProvider = {
     ]);
     await putAll('enrollments', data.enrollments);
     await putAll('pronunciationAttempts', data.pronunciationAttempts);
+    await putAll('classAnnouncements', data.classAnnouncements);
+    await putAll('classMaterials', data.classMaterials);
 
     return {classes, members, assignments, submissions, schedules, attendance};
   },

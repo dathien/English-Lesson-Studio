@@ -15,6 +15,7 @@ import {
   History,
   ListChecks,
   Save,
+  Send,
   Settings2,
   ShieldAlert,
   Shuffle,
@@ -90,6 +91,7 @@ interface ExamStudioProps {
   aiAvailable: boolean;
   onPresentLesson: (lesson: LessonProject) => void;
   onSaveAndEditLesson?: (lesson: LessonProject) => Promise<void>;
+  onAssignExamLesson?: (lesson: LessonProject) => void;
 }
 
 const WORKFLOW_STEPS: Array<{id: ExamStudioSection; step: number; label: string}> = [
@@ -106,6 +108,7 @@ export const ExamStudio: React.FC<ExamStudioProps> = ({
   defaultSchoolName = '',
   aiAvailable,
   onPresentLesson,
+  onAssignExamLesson,
 }) => {
   const [section, setSection] = useState<ExamStudioSection>('config');
   const [savedDossiers, setSavedDossiers] = useState<ExamDossier[]>([]);
@@ -508,6 +511,17 @@ export const ExamStudio: React.FC<ExamStudioProps> = ({
                 Sẵn sàng xuất đề {!readyCheck.allowed ? '(Đang có lỗi)' : ''}
               </option>
             </select>
+
+            {onAssignExamLesson && (
+              <button
+                type="button"
+                onClick={() => onAssignExamLesson(convertExamToLessonProject(dossier))}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-sm font-bold text-emerald-800 hover:bg-emerald-100 whitespace-nowrap"
+              >
+                <Send className="w-4 h-4" />
+                Giao đề cho lớp
+              </button>
+            )}
 
             <button
               type="button"

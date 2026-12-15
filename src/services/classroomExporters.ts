@@ -395,3 +395,224 @@ export function exportSchedulesICS(items: TeachingScheduleItem[]): void {
   const blob = new Blob([ics], {type: 'text/calendar;charset=utf-8'});
   downloadBlob(blob, 'Lich_Giang_Day_Tieng_Anh.ics');
 }
+
+// ============================================================================
+// 4. Smart Gradebook, Attendance PDF & Individual Parent Report PDF
+// ============================================================================
+
+function openPrintIframeHtml(html: string): void {
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  document.body.appendChild(iframe);
+  const docWin = iframe.contentWindow;
+  if (docWin) {
+    docWin.document.open();
+    docWin.document.write(html);
+    docWin.document.close();
+    setTimeout(() => {
+      try {
+        document.body.removeChild(iframe);
+      } catch {
+        // Ignore cleanup
+      }
+    }, 30000);
+  }
+}
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+export function exportGradebookExcel(
+  classroom: Classroom,
+  members: ClassMember[],
+  assignments: ClassAssignment[],
+  submissions: AssignmentSubmission[],
+  scale: 10 | 100 = 10,
+): void {
+  const rows = members.map((m, idx) => {
+    const row: Record<string, unknown> = {
+      STT: idx + 1,
+      'Mã HS': m.studentCode || '',
+      'Họ và tên': m.fullName,
+      Nhóm: m.groupName || '',
+    };
+    const officialVals: number[] = [];
+    for (const asg of assignments) {
+      const sub = submissions.find(
+        (s) =>
+          s.assignmentId === asg.id &&
+          (s.studentUid === (m.studentUid || m.id) || s.studentName === m.fullName),
+      );
+      if (!sub) {
+        row[asg.title] = 'Chưa nộp';
+      } else {
+        const raw = typeof sub.teacherScore === 'number' ? sub.teacherScore : sub.autoScore;
+        if (typeof raw !== 'number') {
+          row[asg.title] = 'Chờ chấm';
+        } else {
+          const val = Number(((raw / Math.max(1, sub.maxScore)) * scale).toFixed(2));
+          row[asg.title] = val;
+          if (asg.category !== 'practice') {
+            officialVals.push(val);
+          }
+        }
+      }
+    }
+    row[`Điểm TB chính thức (thang ${scale})`] =
+      officialVals.length > 0
+        ? Number((officialVals.reduce((a, b) => a + b, 0) / officialVals.length).toFixed(2))
+        : 'Chưa có';
+    return row;
+  });
+
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'BangDiem');
+  XLSX.writeFile(wb, `BangDiem_${safeFileSlug(classroom.name)}_Thang${scale}.xlsx`);
+}
+
+export function printGradebookPDF(
+  classroom: Classroom,
+  members: ClassMember[],
+  assignments: ClassAssignment[],
+  submissions: AssignmentSubmission[],
+  scale: 10 | 100 = 10,
+): void {
+  const headers = assignments
+    .map((a) => `<th>${escapeHtml(a.title)}<br/><small>${a.category === 'practice' ? 'Luyện tập' : 'Chính thức'}</small></th>`)
+    .join('');
+
+  const body = members
+    .map((m, idx) => {
+      const officialVals: number[] = [];
+      const cells = assignments
+        .map((asg) => {
+          const sub = submissions.find(
+            (s) =>
+              s.assignmentId === asg.id &&
+              (s.studentUid === (m.studentUid || m.id) || s.studentName === m.fullName),
+          );
+          if (!sub) return '<td style="color:#64748b">—</td>';
+          const raw = typeof sub.teacherScore === 'number' ? sub.teacherScore : sub.autoScore;
+          if (typeof raw !== 'number') return '<td style="color:#d97706">Chờ chấm</td>';
+          const val = Number(((raw / Math.max(1, sub.maxScore)) * scale).toFixed(2));
+          if (asg.category !== 'practice') officialVals.push(val);
+          return `<td><strong>${val}</strong></td>`;
+        })
+        .join('');
+      const avg =
+        officialVals.length > 0
+          ? (officialVals.reduce((a, b) => a + b, 0) / officialVals.length).toFixed(2)
+          : '—';
+      return `<tr><td>${idx + 1}</td><td>${escapeHtml(m.fullName)}</td>${cells}<td><strong>${avg}</strong></td></tr>`;
+    })
+    .join('');
+
+  const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Bảng điểm lớp ${escapeHtml(classroom.name)}</title>
+  <style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}h1{font-size:19px;margin-bottom:4px}
+  .meta{color:#475569;margin-bottom:16px;font-size:13px}table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:center}td:nth-child(2),th:nth-child(2){text-align:left}th{background:#f1f5f9}</style></head>
+  <body><h1>BẢNG ĐIỂM LỚP ${escapeHtml(classroom.name)} (THANG ${scale})</h1>
+  <div class="meta">Khối ${classroom.grade} · Năm học ${escapeHtml(classroom.academicYear)} · Giáo viên: ${escapeHtml(classroom.teacherName)} · Ghi chú: Bài luyện tập không tự động tính vào điểm trung bình chính thức.</div>
+  <table><thead><tr><th>STT</th><th>Họ và tên</th>${headers}<th>TB chính thức</th></tr></thead>
+  <tbody>${body || '<tr><td colspan="4">Chưa có học sinh.</td></tr>'}</tbody></table>
+  <script>window.onload=function(){window.print();}</script></body></html>`;
+  openPrintIframeHtml(html);
+}
+
+export function printAttendancePDF(
+  classroom: Classroom,
+  members: ClassMember[],
+  sessions: AttendanceSession[],
+): void {
+  const headers = sessions.map((s) => `<th>${escapeHtml(s.date)}</th>`).join('');
+  const body = members
+    .map((m, idx) => {
+      let present = 0;
+      const cells = sessions
+        .map((s) => {
+          const entry = s.records[m.studentUid || ''] || s.records[m.id];
+          if (!entry) return '<td>—</td>';
+          if (entry.status === 'present' || entry.status === 'late' || entry.status === 'left_early') {
+            present++;
+          }
+          return `<td>${ATTENDANCE_STATUS_META[entry.status].shortLabel}</td>`;
+        })
+        .join('');
+      const pct = sessions.length > 0 ? `${Math.round((present / sessions.length) * 100)}%` : '—';
+      return `<tr><td>${idx + 1}</td><td>${escapeHtml(m.fullName)}</td>${cells}<td><strong>${pct}</strong></td></tr>`;
+    })
+    .join('');
+
+  const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Điểm danh lớp ${escapeHtml(classroom.name)}</title>
+  <style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}h1{font-size:19px;margin-bottom:4px}
+  .meta{color:#475569;margin-bottom:14px;font-size:13px}table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{border:1px solid #cbd5e1;padding:6px;text-align:center}td:nth-child(2),th:nth-child(2){text-align:left}th{background:#f1f5f9}</style></head>
+  <body><h1>BÁO CÁO CHUYÊN CẦN — LỚP ${escapeHtml(classroom.name)}</h1>
+  <div class="meta">Khối ${classroom.grade} · Năm học ${escapeHtml(classroom.academicYear)} · Chú thích: CM = Có mặt, M = Đi muộn, P = Vắng có phép, V = Vắng không phép, VS = Về sớm.</div>
+  <table><thead><tr><th>STT</th><th>Họ và tên</th>${headers}<th>Chuyên cần</th></tr></thead>
+  <tbody>${body || '<tr><td colspan="4">Chưa có dữ liệu điểm danh.</td></tr>'}</tbody></table>
+  <script>window.onload=function(){window.print();}</script></body></html>`;
+  openPrintIframeHtml(html);
+}
+
+export function printStudentParentReportPDF(
+  classroom: Classroom,
+  student: ClassMember,
+  assignments: ClassAssignment[],
+  submissions: AssignmentSubmission[],
+  attendanceRatePct: number | null,
+): void {
+  const stuSubs = submissions.filter(
+    (s) => s.studentUid === (student.studentUid || student.id) || s.studentName === student.fullName,
+  );
+  const scored10 = stuSubs
+    .map((s) => {
+      const raw = typeof s.teacherScore === 'number' ? s.teacherScore : s.autoScore;
+      return typeof raw === 'number' && s.maxScore > 0 ? (raw / s.maxScore) * 10 : null;
+    })
+    .filter((v): v is number => v !== null);
+  const avg = scored10.length > 0 ? (scored10.reduce((a, b) => a + b, 0) / scored10.length).toFixed(2) : 'Chưa có';
+
+  const rows = assignments
+    .map((asg, idx) => {
+      const sub = stuSubs.find((s) => s.assignmentId === asg.id);
+      const score =
+        sub && typeof (sub.teacherScore ?? sub.autoScore) === 'number'
+          ? `${sub.teacherScore ?? sub.autoScore}/${sub.maxScore}`
+          : sub
+            ? 'Chờ chấm'
+            : 'Chưa nộp';
+      return `<tr>
+        <td>${idx + 1}</td>
+        <td>${escapeHtml(asg.title)}</td>
+        <td>${sub ? escapeHtml(SUBMISSION_STATUS_META[sub.status].label) : 'Chưa bắt đầu'}</td>
+        <td><strong>${score}</strong></td>
+        <td>${escapeHtml(sub?.teacherFeedback || '')}</td>
+      </tr>`;
+    })
+    .join('');
+
+  const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Phiếu học tập ${escapeHtml(student.fullName)}</title>
+  <style>body{font-family:Arial,sans-serif;padding:28px;color:#0f172a}h1{font-size:20px;margin:0 0 6px}
+  .meta{color:#475569;margin-bottom:18px;font-size:14px;line-height:1.6}table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#f1f5f9}</style></head>
+  <body><h1>PHIẾU THEO DÕI KẾT QUẢ HỌC TẬP GỬI PHỤ HUYNH</h1>
+  <div class="meta">
+    Học sinh: <strong>${escapeHtml(student.fullName)}</strong> ${student.studentCode ? `(Mã HS: ${escapeHtml(student.studentCode)})` : ''}<br/>
+    Lớp: <strong>${escapeHtml(classroom.name)}</strong> · Khối ${classroom.grade} · Năm học ${escapeHtml(classroom.academicYear)} · Giáo viên: ${escapeHtml(classroom.teacherName)}<br/>
+    Số bài đã nộp: <strong>${stuSubs.length}/${assignments.length}</strong> · Điểm trung bình (thang 10): <strong>${avg}</strong> · Tỷ lệ chuyên cần: <strong>${attendanceRatePct !== null ? `${attendanceRatePct}%` : 'Chưa có dữ liệu'}</strong>
+  </div>
+  <table><thead><tr><th>STT</th><th>Bài tập / Kiểm tra</th><th>Trạng thái</th><th>Điểm</th><th>Nhận xét giáo viên</th></tr></thead>
+  <tbody>${rows || '<tr><td colspan="5">Chưa có bài tập nào được giao.</td></tr>'}</tbody></table>
+  <script>window.onload=function(){window.print();}</script></body></html>`;
+  openPrintIframeHtml(html);
+}

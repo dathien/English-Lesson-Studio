@@ -28,16 +28,29 @@ export const SEMESTER_LABELS: Record<SemesterCode, string> = {
   CaNam: 'Cả năm',
 };
 
+export type ClassroomProgram = 'global_success' | 'cambridge_movers_flyers' | 'general';
+
+export const PROGRAM_LABELS: Record<ClassroomProgram, string> = {
+  global_success: 'Global Success (GDPT 2018)',
+  cambridge_movers_flyers: 'Cambridge Movers / Flyers',
+  general: 'Tiếng Anh phổ thông tổng hợp',
+};
+
 export interface Classroom {
   id: string;
   name: string;
+  code?: string;
   grade: Grade;
+  program?: ClassroomProgram;
   academicYear: string;
   semester: SemesterCode;
+  startDate?: string; // YYYY-MM-DD
+  endDate?: string; // YYYY-MM-DD
   subject: string;
   teacherId: string;
   teacherName: string;
   joinCode: string;
+  status?: 'active' | 'completed' | 'archived';
   archived: boolean;
   groups: string[];
   createdAtMs: number;
@@ -147,6 +160,31 @@ export interface AssignmentContentSnapshot {
   }>;
 }
 
+export type AssignmentCategory =
+  | 'practice'
+  | 'homework'
+  | 'regular_test'
+  | 'midterm'
+  | 'final';
+
+export const ASSIGNMENT_CATEGORY_LABELS: Record<AssignmentCategory, string> = {
+  practice: 'Luyện tập (không tính điểm chính thức)',
+  homework: 'Bài tập về nhà',
+  regular_test: 'Kiểm tra thường xuyên',
+  midterm: 'Kiểm tra giữa kỳ',
+  final: 'Kiểm tra cuối kỳ',
+};
+
+export interface AttachmentFileMeta {
+  id: string;
+  name: string;
+  mimeType: string;
+  sizeBytes: number;
+  blobId?: string; // Binary stored in IndexedDB submissionFiles
+  dataUrl?: string; // Only for small preview images
+  uploadedAtMs: number;
+}
+
 export interface ClassAssignment {
   id: string;
   classId: string;
@@ -155,6 +193,9 @@ export interface ClassAssignment {
   teacherName: string;
   title: string;
   description?: string;
+  unitName?: string;
+  category?: AssignmentCategory;
+  isOfficialGrade?: boolean;
   grade: Grade;
   skill: SkillCategory;
   sourceType: AssignmentSourceType;
@@ -175,6 +216,7 @@ export interface ClassAssignment {
   shuffleOptions: boolean;
   gradingMode: GradingMode;
   listeningMaxPlays?: number;
+  attachments?: AttachmentFileMeta[];
   status: 'draft' | 'published' | 'closed';
   shareCode: string;
   contentSnapshot: AssignmentContentSnapshot;
@@ -185,25 +227,29 @@ export interface ClassAssignment {
 export type SubmissionStatus =
   | 'not_started'
   | 'in_progress'
+  | 'waiting_sync'
   | 'submitted'
   | 'late'
   | 'pending_grade'
   | 'graded'
   | 'returned'
-  | 'retry_requested';
+  | 'retry_requested'
+  | 'resubmitted';
 
 export const SUBMISSION_STATUS_META: Record<
   SubmissionStatus,
   {label: string; badgeClass: string}
 > = {
-  not_started: {label: 'Chưa làm', badgeClass: 'bg-slate-100 text-slate-700 border-slate-200'},
+  not_started: {label: 'Chưa bắt đầu', badgeClass: 'bg-slate-100 text-slate-700 border-slate-200'},
   in_progress: {label: 'Đang làm', badgeClass: 'bg-sky-50 text-sky-800 border-sky-200'},
+  waiting_sync: {label: 'Chờ đồng bộ', badgeClass: 'bg-amber-50 text-amber-900 border-amber-200'},
   submitted: {label: 'Đã nộp', badgeClass: 'bg-blue-50 text-blue-800 border-blue-200'},
   late: {label: 'Nộp muộn', badgeClass: 'bg-amber-50 text-amber-900 border-amber-200'},
   pending_grade: {label: 'Chờ chấm', badgeClass: 'bg-orange-50 text-orange-800 border-orange-200'},
   graded: {label: 'Đã chấm', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200'},
   returned: {label: 'Đã trả bài', badgeClass: 'bg-teal-50 text-teal-800 border-teal-200'},
-  retry_requested: {label: 'Yêu cầu làm lại', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200'},
+  retry_requested: {label: 'Yêu cầu nộp lại', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200'},
+  resubmitted: {label: 'Đã nộp lại', badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200'},
 };
 
 export interface PronunciationSummaryRecord {
@@ -212,6 +258,24 @@ export interface PronunciationSummaryRecord {
   scale10Score?: number;
   transcript?: string;
   feedbackVi?: string;
+}
+
+export interface GradeEditEntry {
+  editedAtMs: number;
+  editedBy: string;
+  previousScore: number | null;
+  newScore: number;
+  reason?: string;
+}
+
+export interface SubmissionVersionSnapshot {
+  attemptNumber: number;
+  submittedAtMs: number;
+  answers?: Record<string, string>;
+  writingText?: string;
+  autoScore?: number;
+  teacherScore?: number;
+  attachmentsCount?: number;
 }
 
 export interface AssignmentSubmission {
@@ -226,9 +290,11 @@ export interface AssignmentSubmission {
   parentUids?: string[];
   attemptNumber: number;
   status: SubmissionStatus;
+  syncState?: 'local_only' | 'pending_sync' | 'synced_cloud';
   answers?: Record<string, string>;
   writingText?: string;
   speakingAudioUrl?: string;
+  attachments?: AttachmentFileMeta[];
   pronunciationSummary?: PronunciationSummaryRecord;
   autoScore?: number;
   aiSuggestedScore?: number;
@@ -236,12 +302,28 @@ export interface AssignmentSubmission {
   maxScore: number;
   rubricScores?: RubricScoreEntry[];
   teacherFeedback?: string;
+  teacherAudioFeedbackBlobId?: string;
+  teacherCorrectionAttachment?: AttachmentFileMeta;
+  annotationDataUrl?: string;
+  gradeHistory?: GradeEditEntry[];
+  versionHistory?: SubmissionVersionSnapshot[];
   submittedAtMs?: number;
   gradedAtMs?: number;
   returnedAtMs?: number;
   durationSec?: number;
   isLate?: boolean;
   createdAtMs: number;
+  updatedAtMs: number;
+}
+
+export interface SubmissionDraftRecord {
+  id: string; // `${assignmentId}::${studentUid}`
+  assignmentId: string;
+  classId: string;
+  studentUid: string;
+  answers: Record<string, string>;
+  writingText: string;
+  attachments?: AttachmentFileMeta[];
   updatedAtMs: number;
 }
 
@@ -299,6 +381,62 @@ export interface AttendanceSession {
   updatedAtMs: number;
 }
 
+export type CalendarEventType =
+  | 'lesson'
+  | 'review'
+  | 'exam'
+  | 'deadline'
+  | 'return_work'
+  | 'makeup'
+  | 'class_activity'
+  | 'parent_meeting';
+
+export const CALENDAR_EVENT_META: Record<
+  CalendarEventType,
+  {label: string; dotClass: string; chipClass: string}
+> = {
+  lesson: {
+    label: 'Buổi học',
+    dotClass: 'bg-[#2563EB]',
+    chipClass: 'bg-blue-50 text-[#1E40AF] border-blue-200',
+  },
+  review: {
+    label: 'Buổi ôn tập',
+    dotClass: 'bg-cyan-600',
+    chipClass: 'bg-cyan-50 text-cyan-900 border-cyan-200',
+  },
+  exam: {
+    label: 'Bài kiểm tra',
+    dotClass: 'bg-rose-600',
+    chipClass: 'bg-rose-50 text-rose-800 border-rose-200',
+  },
+  deadline: {
+    label: 'Hạn nộp bài',
+    dotClass: 'bg-amber-600',
+    chipClass: 'bg-amber-50 text-amber-900 border-amber-200',
+  },
+  return_work: {
+    label: 'Lịch trả bài',
+    dotClass: 'bg-emerald-600',
+    chipClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  },
+  makeup: {
+    label: 'Lịch học bù',
+    dotClass: 'bg-violet-600',
+    chipClass: 'bg-violet-50 text-violet-900 border-violet-200',
+  },
+  class_activity: {
+    label: 'Hoạt động lớp',
+    dotClass: 'bg-teal-600',
+    chipClass: 'bg-teal-50 text-teal-900 border-teal-200',
+  },
+  parent_meeting: {
+    label: 'Lịch họp phụ huynh',
+    dotClass: 'bg-slate-700',
+    chipClass: 'bg-slate-100 text-slate-800 border-slate-300',
+  },
+};
+
 export interface TeachingScheduleItem {
   id: string;
   teacherId: string;
@@ -306,6 +444,7 @@ export interface TeachingScheduleItem {
   className?: string;
   lessonId?: string;
   lessonTitle?: string;
+  eventType?: CalendarEventType;
   title: string;
   date: string; // YYYY-MM-DD
   startTime: string; // HH:mm
@@ -316,6 +455,49 @@ export interface TeachingScheduleItem {
   status: 'scheduled' | 'completed' | 'rescheduled' | 'cancelled';
   createdAtMs: number;
   updatedAtMs: number;
+}
+
+export interface ClassAnnouncementReply {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorRole: UserRole;
+  content: string;
+  createdAtMs: number;
+}
+
+export interface ClassAnnouncement {
+  id: string;
+  classId: string;
+  teacherId: string;
+  authorName: string;
+  kind: 'announcement' | 'qa';
+  targetScope: 'class' | 'student' | 'parent';
+  targetStudentId?: string;
+  targetStudentName?: string;
+  lessonTitle?: string;
+  title: string;
+  content: string;
+  deliveryStatus: 'draft_local' | 'sent_online';
+  replies: ClassAnnouncementReply[];
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
+export interface ClassMaterialLink {
+  id: string;
+  classId: string;
+  program: ClassroomProgram;
+  grade: Grade;
+  unitName: string;
+  skill: SkillCategory;
+  kind: 'lesson' | 'lab_2d_3d' | 'game' | 'document';
+  title: string;
+  sourceId?: string;
+  sessionDate?: string;
+  note?: string;
+  attachment?: AttachmentFileMeta;
+  createdAtMs: number;
 }
 
 export type SyncItemStatus = 'saved_local' | 'syncing' | 'synced' | 'retry_needed';

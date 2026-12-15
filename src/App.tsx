@@ -1052,6 +1052,16 @@ export default function App() {
                   setEditingLesson(saved);
                   setRoute('editor');
                 }}
+                onAssignExamLesson={(examLesson) =>
+                  setAssignSource({
+                    sourceType: 'exam',
+                    sourceId: examLesson.id,
+                    title: examLesson.title,
+                    grade: examLesson.grade,
+                    skill: examLesson.skill,
+                    lesson: examLesson,
+                  })
+                }
               />
             ) : (
               <AssessmentCenter
@@ -1062,6 +1072,16 @@ export default function App() {
                   setSavedLessons((prev) => [saved, ...prev]);
                   setPresentingState({lesson: saved, startIndex: 0});
                 }}
+                onAssignLesson={(testLesson) =>
+                  setAssignSource({
+                    sourceType: 'exam',
+                    sourceId: testLesson.id,
+                    title: testLesson.title,
+                    grade: testLesson.grade,
+                    skill: testLesson.skill,
+                    lesson: testLesson,
+                  })
+                }
               />
             )}
           </motion.div>
@@ -1144,7 +1164,10 @@ export default function App() {
               </div>
             }
           >
-            <InteractiveLabHome onFullscreenChange={setLabFullscreen} />
+            <InteractiveLabHome
+              onFullscreenChange={setLabFullscreen}
+              onAssignSource={(source) => setAssignSource(source)}
+            />
           </Suspense>
         )}
       </main>
