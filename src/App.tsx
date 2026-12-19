@@ -101,6 +101,11 @@ const AnalyticsReportsView = lazy(() =>
     default: m.AnalyticsReportsView,
   })),
 );
+const SmartRevisionStudioPanel = lazy(() =>
+  import('./components/education/SmartRevisionStudioPanel').then((m) => ({
+    default: m.SmartRevisionStudioPanel,
+  })),
+);
 
 type ActiveRoute =
   | 'home'
@@ -281,7 +286,7 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [assessmentMode, setAssessmentMode] = useState<
-    'exam_studio' | 'matrix_v2' | 'types_30' | 'cambridge' | 'quick_quiz'
+    'exam_studio' | 'smart_revision' | 'matrix_v2' | 'types_30' | 'cambridge' | 'quick_quiz'
   >('exam_studio');
   const [materialsTab, setMaterialsTab] = useState<'samples' | 'curriculum' | 'media'>('samples');
   const [practiceTab, setPracticeTab] = useState<'worlds_lab' | 'listening_studio' | 'game_studio'>('worlds_lab');
@@ -1168,6 +1173,7 @@ export default function App() {
                 {(
                   [
                     ['exam_studio', 'Đề & Đặc tả THPT'],
+                    ['smart_revision', 'Ôn tập & Khóa Ma trận V2'],
                     ['matrix_v2', 'Matrix Studio 1–12'],
                     ['types_30', '30 dạng đề & Ngân hàng'],
                     ['cambridge', 'Cambridge & IELTS'],
@@ -1213,6 +1219,43 @@ export default function App() {
                   })
                 }
               />
+            ) : assessmentMode === 'smart_revision' ? (
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5">
+                <Suspense fallback={<div className="py-10 text-center text-slate-600">Đang tải Smart Revision Studio...</div>}>
+                  <SmartRevisionStudioPanel
+                    initialGrade={selectedGrade}
+                    onPresentLesson={(lesson) => setPresentingState({lesson, startIndex: 0})}
+                    onAssignQuestions={(title, g, qs) =>
+                      setAssignSource({
+                        sourceType: 'exam',
+                        sourceId: `srv2-${Date.now()}`,
+                        title,
+                        grade: g,
+                        skill: qs[0]?.skill || 'grammar',
+                        customSnapshot: {
+                          snapshotVersion: 1,
+                          createdAtMs: Date.now(),
+                          sourceTitle: title,
+                          grade: g,
+                          skill: qs[0]?.skill || 'grammar',
+                          instructions: 'Hoàn thành bộ câu hỏi bám sát ma trận đã khóa.',
+                          questions: qs.map((q, i) => ({
+                            id: q.id,
+                            number: i + 1,
+                            type: q.options && q.options.length > 0 ? 'mcq' : 'short_answer',
+                            prompt: q.promptEn,
+                            options: q.options?.map((o) => ({id: o.id, label: o.label, text: o.text})),
+                            correctAnswer: q.correctAnswer,
+                            acceptedAnswers: q.acceptedAnswers,
+                            explanation: q.explanation?.whyCorrectVi,
+                            points: q.points,
+                          })),
+                        },
+                      })
+                    }
+                  />
+                </Suspense>
+              </div>
             ) : assessmentMode === 'matrix_v2' ? (
               <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5">
                 <Suspense fallback={<div className="py-10 text-center text-slate-600">Đang tải Matrix Studio...</div>}>
