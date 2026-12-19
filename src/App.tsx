@@ -2,6 +2,7 @@ import React, {Suspense, lazy, useEffect, useMemo, useState} from 'react';
 import {motion} from 'motion/react';
 import {
   ArrowRight,
+  BarChart3,
   BookOpen,
   Box,
   Check,
@@ -60,6 +61,46 @@ import type {LessonAssignmentSource} from './types/classroom';
 const InteractiveLabHome = lazy(
   () => import('./components/interactiveLab/InteractiveLabHome')
 );
+const GlobalSuccess1to12View = lazy(() =>
+  import('./components/education/GlobalSuccess1to12View').then((m) => ({
+    default: m.GlobalSuccess1to12View,
+  })),
+);
+const QuestionTypeEngineView = lazy(() =>
+  import('./components/education/QuestionTypeEngineView').then((m) => ({
+    default: m.QuestionTypeEngineView,
+  })),
+);
+const MatrixStudioPanel = lazy(() =>
+  import('./components/education/MatrixStudioPanel').then((m) => ({
+    default: m.MatrixStudioPanel,
+  })),
+);
+const CambridgeStudioPanel = lazy(() =>
+  import('./components/education/CambridgeStudioPanel').then((m) => ({
+    default: m.CambridgeStudioPanel,
+  })),
+);
+const ListeningStudioPanel = lazy(() =>
+  import('./components/education/ListeningStudioPanel').then((m) => ({
+    default: m.ListeningStudioPanel,
+  })),
+);
+const MediaStudioPanel = lazy(() =>
+  import('./components/education/MediaStudioPanel').then((m) => ({
+    default: m.MediaStudioPanel,
+  })),
+);
+const GameStudioPanel = lazy(() =>
+  import('./components/education/GameStudioPanel').then((m) => ({
+    default: m.GameStudioPanel,
+  })),
+);
+const AnalyticsReportsView = lazy(() =>
+  import('./components/education/AnalyticsReportsView').then((m) => ({
+    default: m.AnalyticsReportsView,
+  })),
+);
 
 type ActiveRoute =
   | 'home'
@@ -68,6 +109,7 @@ type ActiveRoute =
   | 'interactive_lab'
   | 'assessment'
   | 'classroom'
+  | 'reports'
   | 'editor'
   | 'guide'
   | 'settings';
@@ -238,7 +280,16 @@ export default function App() {
   const [aiStatus, setAiStatus] = useState<AIStatus>({configured: false, online: true});
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [assessmentMode, setAssessmentMode] = useState<'exam_studio' | 'quick_quiz'>('exam_studio');
+  const [assessmentMode, setAssessmentMode] = useState<
+    'exam_studio' | 'matrix_v2' | 'types_30' | 'cambridge' | 'quick_quiz'
+  >('exam_studio');
+  const [materialsTab, setMaterialsTab] = useState<'samples' | 'curriculum' | 'media'>('samples');
+  const [practiceTab, setPracticeTab] = useState<'worlds_lab' | 'listening_studio' | 'game_studio'>('worlds_lab');
+  const [matrixScopePreset, setMatrixScopePreset] = useState<{
+    grade: Grade;
+    unitIds: string[];
+    unitLabels: string[];
+  } | null>(null);
 
   const [editingLesson, setEditingLesson] = useState<LessonProject | null>(null);
   const [presentingState, setPresentingState] = useState<{
@@ -388,12 +439,12 @@ export default function App() {
     icon: React.ComponentType<{className?: string}>;
   }> = [
     {id: 'home', label: 'Trang chủ', icon: Home},
-    {id: 'samples', label: 'Kho bài mẫu', icon: BookOpen},
-    {id: 'my_lessons', label: 'Bài của tôi', icon: FolderOpen},
-    {id: 'interactive_lab', label: 'Thế giới 2D/3D', icon: Box},
-    {id: 'assessment', label: 'Soạn đề & Đánh giá', icon: ClipboardCheck},
+    {id: 'samples', label: 'Học liệu', icon: BookOpen},
+    {id: 'my_lessons', label: 'Soạn bài', icon: FolderOpen},
+    {id: 'assessment', label: 'Tạo đề', icon: ClipboardCheck},
+    {id: 'interactive_lab', label: 'Thực hành', icon: Box},
     {id: 'classroom', label: 'Lớp học', icon: Users},
-    {id: 'guide', label: 'Hướng dẫn', icon: HelpCircle},
+    {id: 'reports', label: 'Báo cáo', icon: BarChart3},
   ];
 
   const handleNavigate = (target: ActiveRoute) => {
@@ -426,25 +477,40 @@ export default function App() {
                   English Lesson Studio
                 </div>
                 <p className="text-[15px] font-normal text-blue-100/95 leading-snug mt-0.5">
-                  Hệ thống soạn bài &amp; trình chiếu Tiếng Anh THPT · Lớp 10 – 11 – 12
+                  Teach Smarter – Learn Better – Assess Effectively · Tiếng Anh Lớp 1–12
                 </p>
               </div>
             </button>
 
-            {/* Right (Desktop >= 1024px): Settings Action Button */}
-            <button
-              type="button"
-              onClick={() => handleNavigate('settings')}
-              aria-current={route === 'settings' ? 'page' : undefined}
-              className={`hidden lg:inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] text-[15px] font-semibold whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-                route === 'settings'
-                  ? 'bg-white text-[#1E40AF] shadow-xs'
-                  : 'bg-white/15 border border-white/25 text-white hover:bg-white/25'
-              }`}
-            >
-              <Settings className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
-              <span>Cài đặt</span>
-            </button>
+            {/* Right (Desktop >= 1024px): Guide & Settings Actions */}
+            <div className="hidden lg:flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleNavigate('guide')}
+                aria-current={route === 'guide' ? 'page' : undefined}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-[10px] text-[15px] font-semibold whitespace-nowrap transition-all duration-150 ${
+                  route === 'guide'
+                    ? 'bg-white text-[#1E40AF] shadow-xs'
+                    : 'bg-white/10 border border-white/20 text-white hover:bg-white/20'
+                }`}
+              >
+                <HelpCircle className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+                <span>Hướng dẫn</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavigate('settings')}
+                aria-current={route === 'settings' ? 'page' : undefined}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] text-[15px] font-semibold whitespace-nowrap transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                  route === 'settings'
+                    ? 'bg-white text-[#1E40AF] shadow-xs'
+                    : 'bg-white/15 border border-white/25 text-white hover:bg-white/25'
+                }`}
+              >
+                <Settings className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+                <span>Cài đặt</span>
+              </button>
+            </div>
 
             {/* Right (Tablet & Mobile < 1024px): Hamburger Menu Toggle */}
             <button
@@ -965,15 +1031,103 @@ export default function App() {
           </motion.div>
         )}
 
-        {(route === 'samples' || route === 'my_lessons') && (
+        {route === 'samples' && (
           <motion.div
-            key={`route-${route}`}
+            key="route-samples"
+            initial={{opacity: 0, y: 8}}
+            animate={{opacity: 1, y: 0}}
+            transition={{duration: 0.2, ease: [0.16, 1, 0.3, 1]}}
+            className="space-y-4"
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4">
+              <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl shadow-xs">
+                {(
+                  [
+                    ['samples', 'Kho bài giảng mẫu'],
+                    ['curriculum', 'Global Success 1–12 & Nguồn SGK'],
+                    ['media', 'Media Studio & 9 Nhân vật'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setMaterialsTab(id)}
+                    className={`px-3.5 py-2 rounded-lg text-[14px] font-bold transition-colors whitespace-nowrap ${
+                      materialsTab === id ? 'bg-[#2563EB] text-white' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {materialsTab === 'samples' ? (
+              <LibraryView
+                initialTab="samples"
+                selectedGrade={selectedGrade}
+                onSelectGrade={setSelectedGrade}
+                sampleLessons={ALL_SAMPLE_LESSONS}
+                savedLessons={savedLessons}
+                loadingSaved={loadingSaved}
+                onPresent={(lesson) => setPresentingState({lesson, startIndex: 0})}
+                onEdit={handleOpenEditor}
+                onCreateNew={() => handleCreateNewLesson('reading')}
+                onOpenAssessment={() => setRoute('assessment')}
+                onDuplicateToSaved={handleDuplicateSample}
+                onDeleteSaved={handleDeleteSaved}
+                onImportedJson={(lesson) => setSavedLessons((prev) => [lesson, ...prev])}
+                onAssignLesson={(lesson) =>
+                  setAssignSource({
+                    sourceType: 'lesson',
+                    sourceId: lesson.id,
+                    title: lesson.title,
+                    grade: lesson.grade,
+                    skill: lesson.skill,
+                    lesson,
+                  })
+                }
+              />
+            ) : materialsTab === 'curriculum' ? (
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-10">
+                <Suspense fallback={<div className="py-10 text-center text-slate-600">Đang tải chương trình 1–12...</div>}>
+                  <GlobalSuccess1to12View
+                    initialGrade={selectedGrade}
+                    onSelectScopeForExam={(g, unitIds, unitLabels) => {
+                      setMatrixScopePreset({grade: g, unitIds, unitLabels});
+                      setAssessmentMode('matrix_v2');
+                      setRoute('assessment');
+                    }}
+                    onAssignUnit={(g, unit) =>
+                      setAssignSource({
+                        sourceType: 'document',
+                        sourceId: unit.id,
+                        title: `Ôn tập Unit ${unit.unitNumber}: ${unit.titleEn} (Lớp ${g})`,
+                        grade: g,
+                        skill: 'vocabulary',
+                      })
+                    }
+                  />
+                </Suspense>
+              </div>
+            ) : (
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-10">
+                <Suspense fallback={<div className="py-10 text-center text-slate-600">Đang tải Media Studio...</div>}>
+                  <MediaStudioPanel />
+                </Suspense>
+              </div>
+            )}
+          </motion.div>
+        )}
+
+        {route === 'my_lessons' && (
+          <motion.div
+            key="route-my-lessons"
             initial={{opacity: 0, y: 8}}
             animate={{opacity: 1, y: 0}}
             transition={{duration: 0.2, ease: [0.16, 1, 0.3, 1]}}
           >
             <LibraryView
-              initialTab={route === 'my_lessons' ? 'saved' : 'samples'}
+              initialTab="saved"
               selectedGrade={selectedGrade}
               onSelectGrade={setSelectedGrade}
               sampleLessons={ALL_SAMPLE_LESSONS}
@@ -1009,43 +1163,39 @@ export default function App() {
             animate={{opacity: 1, y: 0}}
             transition={{duration: 0.2, ease: [0.16, 1, 0.3, 1]}}
           >
-            <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-4 overflow-x-auto">
               <div className="inline-flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl shadow-xs">
-                <button
-                  type="button"
-                  onClick={() => setAssessmentMode('exam_studio')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors ${
-                    assessmentMode === 'exam_studio'
-                      ? 'bg-[#2563EB] text-white'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Soạn đề, Ma trận &amp; Bản đặc tả THPT
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAssessmentMode('quick_quiz')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors ${
-                    assessmentMode === 'quick_quiz'
-                      ? 'bg-[#2563EB] text-white'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Đề luyện nhanh từ kho bài giảng
-                </button>
+                {(
+                  [
+                    ['exam_studio', 'Đề & Đặc tả THPT'],
+                    ['matrix_v2', 'Matrix Studio 1–12'],
+                    ['types_30', '30 dạng đề & Ngân hàng'],
+                    ['cambridge', 'Cambridge & IELTS'],
+                    ['quick_quiz', 'Đề luyện nhanh'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setAssessmentMode(id)}
+                    className={`px-3.5 py-2 rounded-lg text-[14px] font-bold transition-colors whitespace-nowrap ${
+                      assessmentMode === id
+                        ? 'bg-[#2563EB] text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             </div>
 
             {assessmentMode === 'exam_studio' ? (
               <ExamStudio
-                defaultGrade={
-                  selectedGrade >= 10 ? (selectedGrade as 10 | 11 | 12) : 10
-                }
+                defaultGrade={selectedGrade >= 10 ? (selectedGrade as 10 | 11 | 12) : 10}
                 defaultSchoolName={settings.schoolName}
                 aiAvailable={aiStatus.online && aiStatus.configured}
-                onPresentLesson={(lesson) =>
-                  setPresentingState({lesson, startIndex: 0})
-                }
+                onPresentLesson={(lesson) => setPresentingState({lesson, startIndex: 0})}
                 onSaveAndEditLesson={async (lesson) => {
                   const saved = await saveLessonToDB(lesson);
                   setSavedLessons((prev) => [saved, ...prev]);
@@ -1063,6 +1213,95 @@ export default function App() {
                   })
                 }
               />
+            ) : assessmentMode === 'matrix_v2' ? (
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5">
+                <Suspense fallback={<div className="py-10 text-center text-slate-600">Đang tải Matrix Studio...</div>}>
+                  <MatrixStudioPanel
+                    initialGrade={matrixScopePreset?.grade || selectedGrade}
+                    initialUnitIds={matrixScopePreset?.unitIds}
+                    initialUnitLabels={matrixScopePreset?.unitLabels}
+                    onPublishQuestions={(title, g, qs) =>
+                      setAssignSource({
+                        sourceType: 'exam',
+                        sourceId: `mtx-${Date.now()}`,
+                        title,
+                        grade: g,
+                        skill: 'grammar',
+                        customSnapshot: {
+                          snapshotVersion: 1,
+                          createdAtMs: Date.now(),
+                          sourceTitle: title,
+                          grade: g,
+                          skill: 'grammar',
+                          instructions: 'Hoàn thành đề kiểm tra được tạo từ Matrix Studio.',
+                          questions: qs.map((q, i) => ({
+                            id: q.id,
+                            number: i + 1,
+                            type: q.options && q.options.length > 0 ? 'mcq' : 'short_answer',
+                            prompt: q.promptEn,
+                            options: q.options?.map((o) => ({id: o.id, label: o.label, text: o.text})),
+                            correctAnswer: q.correctAnswer,
+                            acceptedAnswers: q.acceptedAnswers,
+                            explanation: q.explanation?.whyCorrectVi,
+                            points: q.points,
+                          })),
+                        },
+                      })
+                    }
+                  />
+                </Suspense>
+              </div>
+            ) : assessmentMode === 'types_30' ? (
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5">
+                <Suspense fallback={<div className="py-10 text-center text-slate-600">Đang tải 30 dạng đề...</div>}>
+                  <QuestionTypeEngineView
+                    onAssignQuestions={(title, g, qs) =>
+                      setAssignSource({
+                        sourceType: 'exam',
+                        sourceId: `qt30-${Date.now()}`,
+                        title,
+                        grade: g,
+                        skill: qs[0]?.skill || 'grammar',
+                        customSnapshot: {
+                          snapshotVersion: 1,
+                          createdAtMs: Date.now(),
+                          sourceTitle: title,
+                          grade: g,
+                          skill: qs[0]?.skill || 'grammar',
+                          instructions: 'Hoàn thành bộ câu hỏi luyện tập.',
+                          questions: qs.map((q, i) => ({
+                            id: q.id,
+                            number: i + 1,
+                            type: q.options && q.options.length > 0 ? 'mcq' : 'short_answer',
+                            prompt: q.promptEn,
+                            options: q.options?.map((o) => ({id: o.id, label: o.label, text: o.text})),
+                            correctAnswer: q.correctAnswer,
+                            acceptedAnswers: q.acceptedAnswers,
+                            explanation: q.explanation?.whyCorrectVi,
+                            points: q.points,
+                          })),
+                        },
+                      })
+                    }
+                  />
+                </Suspense>
+              </div>
+            ) : assessmentMode === 'cambridge' ? (
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5">
+                <Suspense fallback={<div className="py-10 text-center text-slate-600">Đang tải Cambridge Studio...</div>}>
+                  <CambridgeStudioPanel
+                    onAssignPractice={(title, g, sk) =>
+                      setAssignSource({
+                        sourceType: 'exam',
+                        sourceId: `camb-${Date.now()}`,
+                        title,
+                        grade: g,
+                        skill: sk,
+                      })
+                    }
+                  />
+                </Suspense>
+              </div>
             ) : (
               <AssessmentCenter
                 allLessons={allLessons}
@@ -1084,6 +1323,20 @@ export default function App() {
                 }
               />
             )}
+          </motion.div>
+        )}
+
+        {route === 'reports' && (
+          <motion.div
+            key="route-reports"
+            initial={{opacity: 0, y: 8}}
+            animate={{opacity: 1, y: 0}}
+            transition={{duration: 0.2, ease: [0.16, 1, 0.3, 1]}}
+            className="max-w-7xl mx-auto px-4 sm:px-6 py-6"
+          >
+            <Suspense fallback={<div className="py-12 text-center text-slate-600">Đang tải Báo cáo &amp; Phân tích...</div>}>
+              <AnalyticsReportsView />
+            </Suspense>
           </motion.div>
         )}
 
@@ -1157,18 +1410,58 @@ export default function App() {
           </motion.div>
         )}
         {route === 'interactive_lab' && (
-          <Suspense
-            fallback={
-              <div className="mx-auto max-w-5xl px-6 py-16 text-center text-[15px] font-medium text-slate-600">
-                Đang tải Không gian học Tiếng Anh tương tác 2D/3D...
+          <div className="space-y-4">
+            {!labFullscreen && (
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 overflow-x-auto">
+                <div className="inline-flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl shadow-xs">
+                  {(
+                    [
+                      ['worlds_lab', 'Thế giới 2D/3D & Phát âm'],
+                      ['listening_studio', 'Listening Studio (12 công cụ)'],
+                      ['game_studio', 'Game Studio & Head Tilt Quiz'],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setPracticeTab(id)}
+                      className={`px-3.5 py-2 rounded-lg text-[14px] font-bold transition-colors whitespace-nowrap ${
+                        practiceTab === id ? 'bg-[#2563EB] text-white' : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            }
-          >
-            <InteractiveLabHome
-              onFullscreenChange={setLabFullscreen}
-              onAssignSource={(source) => setAssignSource(source)}
-            />
-          </Suspense>
+            )}
+            {practiceTab === 'worlds_lab' ? (
+              <Suspense
+                fallback={
+                  <div className="mx-auto max-w-5xl px-6 py-16 text-center text-[15px] font-medium text-slate-600">
+                    Đang tải Không gian học Tiếng Anh tương tác 2D/3D...
+                  </div>
+                }
+              >
+                <InteractiveLabHome
+                  onFullscreenChange={setLabFullscreen}
+                  onAssignSource={(source) => setAssignSource(source)}
+                />
+              </Suspense>
+            ) : practiceTab === 'listening_studio' ? (
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-10">
+                <Suspense fallback={<div className="py-12 text-center text-slate-600">Đang tải Listening Studio...</div>}>
+                  <ListeningStudioPanel />
+                </Suspense>
+              </div>
+            ) : (
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-10">
+                <Suspense fallback={<div className="py-12 text-center text-slate-600">Đang tải Game Studio...</div>}>
+                  <GameStudioPanel />
+                </Suspense>
+              </div>
+            )}
+          </div>
         )}
       </main>
 
