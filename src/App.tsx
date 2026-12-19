@@ -12,6 +12,7 @@ import {
   Edit3,
   FilePlus2,
   FolderOpen,
+  Gamepad2,
   GraduationCap,
   Headphones,
   HelpCircle,
@@ -20,7 +21,9 @@ import {
   Mic,
   PenTool,
   Play,
+  Presentation,
   Settings,
+  Target,
   Users,
   X,
 } from 'lucide-react';
@@ -634,60 +637,95 @@ export default function App() {
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-stretch">
               {/* Left Column: Headline, Description, 4 Skills, Balanced Educational Illustration */}
               <div className="lg:col-span-6 flex flex-col justify-between gap-6">
-                <div className="space-y-4">
-                  <div className="text-sm font-bold text-[#2563EB]">
-                    Tiếng Anh THPT · Lớp 10 · 11 · 12 · Chương trình GDPT 2018
+                <div className="space-y-3.5">
+                  <div className="space-y-1">
+                    <div className="text-sm font-bold text-[#2563EB]">
+                      Tiếng Anh lớp 1–12 · Global Success · Chương trình GDPT 2018
+                    </div>
+                    <p className="text-xs font-medium text-slate-500">
+                      Đã xác thực mục lục lớp 10–12; khung lớp 1–9 mở để giáo viên đối chiếu và tùy chỉnh.
+                    </p>
                   </div>
-                  <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#0F172A] leading-[1.15]">
-                    Soạn bài &amp; Trình chiếu Tiếng Anh thông minh
+                  <h1 className="font-display text-[26px] sm:text-3xl lg:text-[32px] xl:text-[35px] font-extrabold tracking-tight text-[#0F172A] leading-[1.18] text-balance">
+                    Hệ sinh thái Dạy học &amp; Ôn luyện Tiếng Anh thông minh
                   </h1>
                   <p className="text-base text-[#475569] leading-relaxed max-w-xl">
-                    Chuyển tài liệu Word (.docx), PDF hoặc nhiều ảnh chụp thành bài trình chiếu tương tác 16:9 chuẩn sư phạm — giữ nguyên bài đọc, phần gạch chân phát âm và xuất Word, PDF, PowerPoint.
+                    Soạn bài, thiết kế bài giảng tương tác, phát triển bốn kỹ năng Nghe – Nói – Đọc – Viết, tạo đề kiểm tra và ôn tập bám sát ma trận. Tích hợp trò chơi học tập, mô phỏng 2D/3D, quản lý lớp học và cá nhân hóa lộ trình học tập.
+                  </p>
+                  <p className="text-sm font-semibold text-[#1E3A8A] border-l-2 border-[#2563EB] pl-3">
+                    Dạy học hiệu quả – Ôn tập đúng trọng tâm – Phát triển năng lực toàn diện.
                   </p>
 
-                  {/* 4 Core Skills Strip (Clean structured labels, no garish badge soup) */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                  {/* 6 Implemented Capability Groups */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
                     {[
                       {
-                        key: 'listening' as SkillCategory,
-                        label: 'Listening',
+                        key: 'studio',
+                        label: 'Soạn bài & Trình chiếu',
+                        icon: Presentation,
+                        tint: 'text-[#2563EB] bg-blue-50/80 border-blue-100 hover:border-blue-300',
+                        onClick: () => setRoute('my_lessons'),
+                      },
+                      {
+                        key: 'skills',
+                        label: 'Luyện tập 4 kỹ năng',
                         icon: Headphones,
-                        tint: 'text-[#2563EB] bg-blue-50/90 border-blue-100',
+                        tint: 'text-[#0891B2] bg-cyan-50/80 border-cyan-100 hover:border-cyan-300',
+                        onClick: () => {
+                          setHomeSkillFilter('all');
+                          document
+                            .getElementById('sample-showcase')
+                            ?.scrollIntoView({behavior: 'smooth'});
+                        },
                       },
                       {
-                        key: 'speaking' as SkillCategory,
-                        label: 'Speaking',
-                        icon: Mic,
-                        tint: 'text-[#0891B2] bg-cyan-50/90 border-cyan-100',
+                        key: 'revision',
+                        label: 'Ôn tập theo ma trận',
+                        icon: Target,
+                        tint: 'text-[#059669] bg-emerald-50/80 border-emerald-100 hover:border-emerald-300',
+                        onClick: () => {
+                          setAssessmentMode('smart_revision');
+                          setRoute('assessment');
+                        },
                       },
                       {
-                        key: 'reading' as SkillCategory,
-                        label: 'Reading',
-                        icon: BookOpen,
-                        tint: 'text-[#059669] bg-emerald-50/90 border-emerald-100',
+                        key: 'exam',
+                        label: 'Tạo đề & Kiểm tra',
+                        icon: ClipboardCheck,
+                        tint: 'text-[#4F46E5] bg-indigo-50/80 border-indigo-100 hover:border-indigo-300',
+                        onClick: () => {
+                          setAssessmentMode('exam_studio');
+                          setRoute('assessment');
+                        },
                       },
                       {
-                        key: 'writing' as SkillCategory,
-                        label: 'Writing',
-                        icon: PenTool,
-                        tint: 'text-[#EA580C] bg-orange-50/90 border-orange-100',
+                        key: 'games',
+                        label: 'Games & Thế giới 2D/3D',
+                        icon: Gamepad2,
+                        tint: 'text-[#D97706] bg-amber-50/80 border-amber-100 hover:border-amber-300',
+                        onClick: () => {
+                          setPracticeTab('game_studio');
+                          setRoute('interactive_lab');
+                        },
                       },
-                    ].map((sk) => {
-                      const Icon = sk.icon;
+                      {
+                        key: 'classroom',
+                        label: 'Quản lý & Đánh giá',
+                        icon: BarChart3,
+                        tint: 'text-[#0F172A] bg-slate-100/90 border-slate-200 hover:border-slate-300',
+                        onClick: () => setRoute('classroom'),
+                      },
+                    ].map((cap) => {
+                      const Icon = cap.icon;
                       return (
                         <button
-                          key={sk.key}
+                          key={cap.key}
                           type="button"
-                          onClick={() => {
-                            setHomeSkillFilter(sk.key);
-                            document
-                              .getElementById('sample-showcase')
-                              ?.scrollIntoView({behavior: 'smooth'});
-                          }}
-                          className={`flex items-center gap-2 rounded-2xl border px-3 py-2.5 text-sm font-bold transition-all hover:-translate-y-0.5 hover:shadow-xs ${sk.tint}`}
+                          onClick={cap.onClick}
+                          className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-[13px] font-semibold leading-tight transition-all hover:-translate-y-0.5 hover:shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] ${cap.tint}`}
                         >
-                          <Icon className="w-4 h-4 shrink-0" />
-                          <span className="truncate">{sk.label}</span>
+                          <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <span>{cap.label}</span>
                         </button>
                       );
                     })}
